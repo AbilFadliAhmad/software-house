@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Fonts: Monograph (Instrument Serif + JetBrains Mono + Plus Jakarta Sans) + Handwritten (Caveat) -->
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,47 +20,121 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Instrument Serif"', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            hand: ['"Caveat"', 'cursive'],
+          },
           colors: {
-            navy: {
-              950: '#07111F',
-              900: '#0B192C',
-              800: '#112240',
-              700: '#1D3557',
-            },
-            skybrand: {
-              300: '#7DD3FC',
-              400: '#38BDF8',
-              500: '#0EA5E9',
-              600: '#0284C7',
-            }
+            abyss: '#050B18',
+            midnight: '#0A162B',
+            cobalt: '#0E213D',
+            sapphire: '#132B4C',
+            ice: '#38BDF8',
+            frost: '#7DD3FC',
+            mist: '#CBD5E1',
           }
         }
       }
     }
   </script>
 
-  <!-- Lucide Icons & SweetAlert2 -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet">
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js"></script>
+  <style>
+    /* Tekstur Blueprint / Monograph Grid */
+    .monograph-grid {
+      background-image:
+        linear-gradient(to right, rgba(125, 211, 252, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(125, 211, 252, 0.055) 1px, transparent 1px);
+      background-size: 52px 52px;
+    }
+
+    /* Animasi Garis Sketsa Menggambar Sendiri */
+    .sketch-path {
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      animation: drawSketch 2.6s ease forwards;
+    }
+    .sketch-path-delay-1 { animation-delay: 0.4s; }
+    .sketch-path-delay-2 { animation-delay: 0.8s; }
+    .sketch-path-delay-3 { animation-delay: 1.2s; }
+
+    @keyframes drawSketch {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Animasi Garis Putus-Putus Mengalir (Alur Sistem) */
+    .flow-dash {
+      stroke-dasharray: 6 6;
+      animation: flowMove 1.4s linear infinite;
+    }
+    @keyframes flowMove {
+      to { stroke-dashoffset: -24; }
+    }
+
+    /* Floating Halus untuk Catatan Tangan / Sticky Note */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-7px) rotate(-1.5deg); }
+    }
+    .animate-float-note {
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floatSlowAlt {
+      0%, 100% { transform: translateY(0) rotate(2.5deg); }
+      50% { transform: translateY(-6px) rotate(1deg); }
+    }
+    .animate-float-note-alt {
+      animation: floatSlowAlt 5s ease-in-out infinite;
+    }
+
+    /* Marquee Logo Klien */
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee {
+      display: flex;
+      width: max-content;
+      animation: marquee 30s linear infinite;
+    }
+    .animate-marquee:hover {
+      animation-play-state: paused;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased flex flex-col min-h-screen">
-
-  <!-- Navbar -->
-  <header class="sticky top-0 z-50 bg-navy-900/95 backdrop-blur border-b border-navy-800">
-    <div class="max-w-7xl mx-auto px-6 h-18 py-4 flex items-center justify-between">
-      <a href="{{ url_for('index') }}" class="flex items-center gap-2.5 text-white font-extrabold text-xl tracking-tight">
-        <span class="w-9 h-9 rounded-lg bg-skybrand-500/15 border border-skybrand-400/40 flex items-center justify-center text-skybrand-400">
+  <!-- ======================================================
+       NAVBAR
+  ====================================================== -->
+  <header class="sticky top-0 z-50 bg-abyss/85 border-b border-frost/15">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-cobalt border border-ice/40 flex items-center justify-center text-ice group-hover:bg-ice group-hover:text-abyss transition relative">
           <i data-lucide="terminal" class="w-5 h-5"></i>
-        </span>
-        <span>Nusa<span class="text-skybrand-400">Byte</span></span>
+          <!-- Coretan kecil di sudut logo -->
+          <span class="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full border-2 border-ice bg-abyss"></span>
+        </div>
+        <div class="leading-none">
+          <span class="block text-xl font-extrabold tracking-tight text-white">Nusa<span class="text-ice">Byte</span></span>
+          <span class="block font-mono text-[10px] tracking-[0.22em] text-frost/70 uppercase mt-0.5">Handcrafted Engineering</span>
+        </div>
       </a>
 
-      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
-        <a href="{{ url_for('index') }}#layanan" class="hover:text-skybrand-400 transition">Layanan</a>
-        <a href="{{ url_for('index') }}#portofolio" class="hover:text-skybrand-400 transition">Portofolio</a>
-        <a href="{{ url_for('articles') }}" class="hover:text-skybrand-400 transition">Artikel</a>
-        <a href="{{ url_for('index') }}#proses" class="hover:text-skybrand-400 transition">Proses</a>
+      <nav class="hidden lg:flex items-center gap-8 text-sm font-medium text-mist">
+        <a href="#layanan" class="hover:text-ice transition">Layanan</a>
+        <a href="#highlight" class="hover:text-ice transition">Highlight Karya</a>
+        <a href="#testimoni" class="hover:text-ice transition">Testimoni</a>
+        <a href="#artikel" class="hover:text-ice transition">Monograph</a>
       </nav>
 
       <div class="flex items-center gap-3">
@@ -76,44 +153,45 @@
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Footer -->
-  <footer id="kontak" class="bg-navy-950 text-slate-300 border-t border-navy-800 mt-20">
-    <div class="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-4 gap-10">
-      <div class="md:col-span-2">
-        <div class="flex items-center gap-2.5 text-white font-extrabold text-xl mb-4">
-          <i data-lucide="terminal" class="w-5 h-5 text-skybrand-400"></i>
-          <span>Nusa<span class="text-skybrand-400">Byte</span> Engineering</span>
+ 
+  <footer class="bg-abyss text-mist py-14">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-10 border-b border-frost/15">
+        <div class="md:col-span-2">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-9 h-9 rounded-xl bg-cobalt border border-ice/40 flex items-center justify-center text-ice">
+              <i data-lucide="terminal" class="w-5 h-5"></i>
+            </div>
+            <span class="text-xl font-extrabold text-white">Nusa<span class="text-ice">Byte</span></span>
+          </div>
+          <p class="text-sm text-mist/80 max-w-md leading-relaxed">
+            Software house yang merangkai rekayasa tangan, arsitektur kokoh, dan strategi pertumbuhan digital untuk bisnis yang tidak mau jalan di tempat.
+          </p>
         </div>
-        <p class="text-sm text-slate-400 max-w-md leading-relaxed">
-          Software house yang fokus pada arsitektur bersih, deployment otomatis, dan solusi digital terukur—mulai dari aplikasi Web, Android, Desktop, hingga AI Automation.
-        </p>
+
+        <div>
+          <h4 class="font-mono text-xs uppercase tracking-widest text-frost mb-4">Kategori Layanan</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="#layanan" onclick="switchServiceTab('dev')" class="hover:text-ice transition">01. Development</a></li>
+            <li><a href="#layanan" onclick="switchServiceTab('marketing')" class="hover:text-ice transition">02. Marketing &amp; Growth</a></li>
+            <li><a href="#layanan" onclick="switchServiceTab('apps')" class="hover:text-ice transition">03. Jual Aplikasi Siap Pakai</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-mono text-xs uppercase tracking-widest text-frost mb-4">Navigasi</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="#highlight" class="hover:text-ice transition">Highlight Karya</a></li>
+            <li><a href="#testimoni" class="hover:text-ice transition">Testimoni Klien</a></li>
+            <li><a href="#artikel" class="hover:text-ice transition">Monograph &amp; SEO</a></li>
+          </ul>
+        </div>
       </div>
 
-      <div>
-        <h4 class="text-white font-semibold text-sm mb-4">Layanan</h4>
-        <ul class="space-y-2.5 text-sm text-slate-400">
-          {% for cat in nav_categories %}
-          <li>
-            <a href="{{ url_for('index', category=cat.slug) }}#portofolio" class="hover:text-skybrand-400 transition">
-              {{ cat.name }}
-            </a>
-          </li>
-          {% endfor %}
-        </ul>
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] text-frost/60">
+        <span>&copy; 2026 NUSABYTE ENGINEERING. ALL RIGHTS RESERVED.</span>
+        <span class="font-hand text-lg text-ice">built with sketch, sweat &amp; clean code ✍</span>
       </div>
-
-      <div>
-        <h4 class="text-white font-semibold text-sm mb-4">Navigasi</h4>
-        <ul class="space-y-2.5 text-sm text-slate-400">
-          <li><a href="{{ url_for('articles') }}" class="hover:text-skybrand-400 transition">Artikel Teknis</a></li>
-          <li><a href="{{ url_for('sitemap') }}" class="hover:text-skybrand-400 transition">Sitemap XML</a></li>
-          <li><a href="{{ url_for('admin_login') }}" class="hover:text-skybrand-400 transition">Panel Admin</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="border-t border-navy-800/80 py-5 px-6 text-center text-xs text-slate-500">
-      &copy; {{ current_year }} NusaByte Engineering. Dibangun dengan Flask, SQLAlchemy &amp; Tailwind CSS.
     </div>
   </footer>
 

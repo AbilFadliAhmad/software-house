@@ -1,1598 +1,1415 @@
-<!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NusaByte — Rekayasa Digital &amp; Coretan Keras dari Nol</title>
+{% extends "base.html" %}
+{% block title %}Artikel Teknis &amp; Engineering Notes | NusaByte{% endblock %}
+{% block meta_description %}Kumpulan artikel teknis, studi kasus arsitektur sistem, panduan AI Automation, dan pengembangan software modern.{% endblock %}
 
-  <!-- Fonts: Monograph (Instrument Serif + JetBrains Mono + Plus Jakarta Sans) + Handwritten (Caveat) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+{% block content %}
+<!-- ======================================================
+      HERO SECTION — BG: Abyss + Monograph Grid + Sketsa Diagram
+====================================================== -->
+<section id="top" class="relative bg-abyss monograph-grid border-b border-frost/15 overflow-hidden">
+  <div class="absolute -top-40 -right-32 w-[560px] h-[560px] rounded-full bg-ice/15 blur-[130px] pointer-events-none"></div>
+  <div class="absolute bottom-0 -left-24 w-[420px] h-[420px] rounded-full bg-sky-600/15 blur-[110px] pointer-events-none"></div>
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            serif: ['"Instrument Serif"', 'serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-            hand: ['"Caveat"', 'cursive'],
-          },
-          colors: {
-            abyss: '#050B18',
-            midnight: '#0A162B',
-            cobalt: '#0E213D',
-            sapphire: '#132B4C',
-            ice: '#38BDF8',
-            frost: '#7DD3FC',
-            mist: '#CBD5E1',
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- External Libraries: Lucide Icons, SweetAlert2, AOS (Animate On Scroll), Rough Notation -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet">
-  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
-  <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js"></script>
-
-  <style>
-    /* Tekstur Blueprint / Monograph Grid */
-    .monograph-grid {
-      background-image:
-        linear-gradient(to right, rgba(125, 211, 252, 0.055) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(125, 211, 252, 0.055) 1px, transparent 1px);
-      background-size: 52px 52px;
-    }
-
-    /* Animasi Garis Sketsa Menggambar Sendiri */
-    .sketch-path {
-      stroke-dasharray: 600;
-      stroke-dashoffset: 600;
-      animation: drawSketch 2.6s ease forwards;
-    }
-    .sketch-path-delay-1 { animation-delay: 0.4s; }
-    .sketch-path-delay-2 { animation-delay: 0.8s; }
-    .sketch-path-delay-3 { animation-delay: 1.2s; }
-
-    @keyframes drawSketch {
-      to { stroke-dashoffset: 0; }
-    }
-
-    /* Animasi Garis Putus-Putus Mengalir (Alur Sistem) */
-    .flow-dash {
-      stroke-dasharray: 6 6;
-      animation: flowMove 1.4s linear infinite;
-    }
-    @keyframes flowMove {
-      to { stroke-dashoffset: -24; }
-    }
-
-    /* Floating Halus untuk Catatan Tangan / Sticky Note */
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0) rotate(-3deg); }
-      50% { transform: translateY(-7px) rotate(-1.5deg); }
-    }
-    .animate-float-note {
-      animation: floatSlow 4.5s ease-in-out infinite;
-    }
-
-    @keyframes floatSlowAlt {
-      0%, 100% { transform: translateY(0) rotate(2.5deg); }
-      50% { transform: translateY(-6px) rotate(1deg); }
-    }
-    .animate-float-note-alt {
-      animation: floatSlowAlt 5s ease-in-out infinite;
-    }
-
-    /* Marquee Logo Klien */
-    @keyframes marquee {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    .animate-marquee {
-      display: flex;
-      width: max-content;
-      animation: marquee 30s linear infinite;
-    }
-    .animate-marquee:hover {
-      animation-play-state: paused;
-    }
-
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
-</head>
-<body class="bg-abyss text-slate-100 font-sans antialiased selection:bg-ice/30 selection:text-white overflow-x-hidden">
-
-  <!-- ======================================================
-       NAVBAR
-  ====================================================== -->
-  <header class="sticky top-0 z-50 bg-abyss/85 border-b border-frost/15">
-    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-      <a href="#top" class="flex items-center gap-3 group">
-        <div class="w-10 h-10 rounded-xl bg-cobalt border border-ice/40 flex items-center justify-center text-ice group-hover:bg-ice group-hover:text-abyss transition relative">
-          <i data-lucide="terminal" class="w-5 h-5"></i>
-          <!-- Coretan kecil di sudut logo -->
-          <span class="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full border-2 border-ice bg-abyss"></span>
-        </div>
-        <div class="leading-none">
-          <span class="block text-xl font-extrabold tracking-tight text-white">Nusa<span class="text-ice">Byte</span></span>
-          <span class="block font-mono text-[10px] tracking-[0.22em] text-frost/70 uppercase mt-0.5">Handcrafted Engineering</span>
-        </div>
-      </a>
-
-      <nav class="hidden lg:flex items-center gap-8 text-sm font-medium text-mist">
-        <a href="#layanan" class="hover:text-ice transition">Layanan</a>
-        <a href="#highlight" class="hover:text-ice transition">Highlight Karya</a>
-        <a href="#testimoni" class="hover:text-ice transition">Testimoni</a>
-        <a href="#artikel" class="hover:text-ice transition">Monograph</a>
-      </nav>
-
-      <button onclick="openConsultAlert()"
-              class="inline-flex items-center gap-2 bg-ice hover:bg-frost text-abyss font-bold text-sm px-5 py-2.5 rounded-full transition shadow-lg shadow-ice/20">
-        Tantang Kami <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-      </button>
+  <div class="max-w-7xl mx-auto px-6 pt-16 pb-20 md:pt-24 md:pb-24 relative">
+    <!-- Baris Metadata Monograph -->
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-frost/15 pb-5 mb-12 font-mono text-xs text-frost/80 tracking-widest uppercase">
+      <span>ED. 2026 &mdash; BUKAN SEKADAR TEMPLATE</span>
+      <span class="inline-flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-ice animate-pulse"></span>
+        DIBANGUN DENGAN CORETAN, RISET &amp; KERJA KERAS
+      </span>
     </div>
-  </header>
 
-  <!-- ======================================================
-       HERO SECTION — BG: Abyss + Monograph Grid + Sketsa Diagram
-  ====================================================== -->
-  <section id="top" class="relative bg-abyss monograph-grid border-b border-frost/15 overflow-hidden">
-    <div class="absolute -top-40 -right-32 w-[560px] h-[560px] rounded-full bg-ice/15 blur-[130px] pointer-events-none"></div>
-    <div class="absolute bottom-0 -left-24 w-[420px] h-[420px] rounded-full bg-sky-600/15 blur-[110px] pointer-events-none"></div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <!-- Kolom Kiri: Copywriting Percaya Diri + Rough Notation -->
+      <div class="lg:col-span-7" data-aos="fade-up" data-aos-duration="700">
+        <!-- Anotasi tulisan tangan -->
+        <div class="inline-flex items-center gap-2 mb-4">
+          <span class="font-hand text-2xl text-frost/90 -rotate-2 inline-block">
+            * 100% rekayasa tangan, bukan hasil asal tempel
+          </span>
+        </div>
 
-    <div class="max-w-7xl mx-auto px-6 pt-16 pb-20 md:pt-24 md:pb-24 relative">
-      <!-- Baris Metadata Monograph -->
-      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-frost/15 pb-5 mb-12 font-mono text-xs text-frost/80 tracking-widest uppercase">
-        <span>ED. 2026 &mdash; BUKAN SEKADAR TEMPLATE</span>
-        <span class="inline-flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-ice animate-pulse"></span>
-          DIBANGUN DENGAN CORETAN, RISET &amp; KERJA KERAS
-        </span>
+        <h1 class="text-5xl md:text-6xl xl:text-7xl font-extrabold tracking-tight leading-[1.08] text-white mb-7">
+          Masalah rumit adalah
+          <span id="rn-habitat" class="font-serif italic font-normal text-ice px-1">habitat alami</span>
+          kami.
+        </h1>
+
+        <p class="text-lg text-mist leading-relaxed max-w-2xl mb-9">
+          Setiap sistem besar lahir dari
+          <span id="rn-coretan" class="text-white font-semibold">coretan kasar di papan tulis</span>,
+          debat arsitektur larut malam, dan eksekusi tanpa kompromi. Dari rekayasa software, pertumbuhan marketing, hingga aplikasi siap pakai&mdash;kami siap menghadapi tantangan tersulit Anda.
+        </p>
+
+        <div class="flex flex-wrap gap-4 items-center">
+          <a href="#layanan" class="inline-flex items-center gap-2.5 bg-ice hover:bg-frost text-abyss font-bold px-7 py-4 rounded-full transition shadow-lg shadow-ice/20">
+            Lihat Kategori Layanan <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
+          </a>
+          <a href="#highlight" class="inline-flex items-center gap-2.5 bg-cobalt/80 hover:bg-sapphire border border-frost/25 text-white font-semibold px-7 py-4 rounded-full transition">
+            Highlight Karya <i data-lucide="sparkles" class="w-4 h-4 text-ice"></i>
+          </a>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <!-- Kolom Kiri: Copywriting Percaya Diri + Rough Notation -->
-        <div class="lg:col-span-7" data-aos="fade-up" data-aos-duration="700">
-          <!-- Anotasi tulisan tangan -->
-          <div class="inline-flex items-center gap-2 mb-4">
-            <span class="font-hand text-2xl text-frost/90 -rotate-2 inline-block">
-              * 100% rekayasa tangan, bukan hasil asal tempel
-            </span>
+      <!-- Kolom Kanan: Papan Sketsa Arsitektur Kasar (Animated SVG) -->
+      <div class="lg:col-span-5 relative" data-aos="fade-left" data-aos-duration="900">
+        <!-- Sticky Note Tulisan Tangan (Kiri Atas) -->
+        <div class="hidden sm:block absolute -top-6 -left-6 z-20 bg-cobalt border border-ice/50 rounded-lg px-3.5 py-2 shadow-xl animate-float-note">
+          <p class="font-hand text-lg text-frost leading-tight">
+            sketsa v3 &mdash; revisi ke-12!<br>
+            <span class="text-ice">✓ bottleneck beres</span>
+          </p>
+        </div>
+
+        <!-- Papan Blueprint Sketsa -->
+        <div class="bg-midnight/95 border border-frost/25 rounded-2xl p-6 shadow-2xl relative">
+          <div class="flex items-center justify-between font-mono text-[10px] tracking-widest uppercase text-frost/60 mb-4 border-b border-frost/10 pb-3">
+            <span>FIG 01. ARCHITECTURE SKETCH</span>
+            <span class="text-ice">LIVE DRAFT</span>
           </div>
 
-          <h1 class="text-5xl md:text-6xl xl:text-7xl font-extrabold tracking-tight leading-[1.08] text-white mb-7">
-            Masalah rumit adalah
-            <span id="rn-habitat" class="font-serif italic font-normal text-ice px-1">habitat alami</span>
-            kami.
-          </h1>
+          <!-- SVG Diagram Kasar dengan animasi draw -->
+          <svg viewBox="0 0 380 250" class="w-full h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Kotak kasar: Client / User -->
+            <path d="M18 42 C20 34, 108 32, 114 40 C118 48, 116 86, 110 92 C100 98, 22 96, 18 88 Z"
+                  stroke="#7DD3FC" stroke-width="2" stroke-linecap="round" class="sketch-path"/>
+            <text x="65" y="64" text-anchor="middle" fill="#F8FAFC" font-family="Caveat, cursive" font-size="18" font-weight="600">Client / Web</text>
+            <text x="65" y="81" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="9">API + UI</text>
 
-          <p class="text-lg text-mist leading-relaxed max-w-2xl mb-9">
-            Setiap sistem besar lahir dari
-            <span id="rn-coretan" class="text-white font-semibold">coretan kasar di papan tulis</span>,
-            debat arsitektur larut malam, dan eksekusi tanpa kompromi. Dari rekayasa software, pertumbuhan marketing, hingga aplikasi siap pakai&mdash;kami siap menghadapi tantangan tersulit Anda.
-          </p>
+            <!-- Panah mengalir Client -> Engine -->
+            <path d="M118 66 Q148 56 172 68" stroke="#38BDF8" stroke-width="2" class="flow-dash"/>
+            <path d="M165 62 L175 68 L166 75" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sketch-path sketch-path-delay-1"/>
 
-          <div class="flex flex-wrap gap-4 items-center">
-            <a href="#layanan" class="inline-flex items-center gap-2.5 bg-ice hover:bg-frost text-abyss font-bold px-7 py-4 rounded-full transition shadow-lg shadow-ice/20">
-              Lihat Kategori Layanan <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
-            </a>
-            <a href="#highlight" class="inline-flex items-center gap-2.5 bg-cobalt/80 hover:bg-sapphire border border-frost/25 text-white font-semibold px-7 py-4 rounded-full transition">
-              Highlight Karya <i data-lucide="sparkles" class="w-4 h-4 text-ice"></i>
-            </a>
+            <!-- Kotak kasar tengah: Core Engine -->
+            <path d="M180 28 C192 20, 344 22, 356 30 C362 42, 358 102, 350 110 C338 116, 186 114, 178 104 Z"
+                  stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" fill="rgba(56,189,248,0.08)" class="sketch-path sketch-path-delay-1"/>
+            <text x="268" y="60" text-anchor="middle" fill="#FFFFFF" font-family="Caveat, cursive" font-size="22" font-weight="700">Core Engine</text>
+            <text x="268" y="80" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="9">Auth • Queue • AI RAG</text>
+            <text x="268" y="96" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="9">Auto-Deploy &amp; Scale</text>
+
+            <!-- Panah ke bawah: Engine -> DB -->
+            <path d="M225 116 Q210 144 205 162" stroke="#38BDF8" stroke-width="2" class="flow-dash"/>
+            <!-- Panah ke bawah: Engine -> Growth/Analytics -->
+            <path d="M312 116 Q326 144 330 162" stroke="#7DD3FC" stroke-width="2" class="flow-dash"/>
+
+            <!-- Silinder kasar: Database -->
+            <ellipse cx="185" cy="176" rx="44" ry="11" stroke="#7DD3FC" stroke-width="2" class="sketch-path sketch-path-delay-2"/>
+            <path d="M141 176 L141 214 C141 224, 229 224, 229 214 L229 176" stroke="#7DD3FC" stroke-width="2" class="sketch-path sketch-path-delay-2"/>
+            <text x="185" y="203" text-anchor="middle" fill="#F8FAFC" font-family="Caveat, cursive" font-size="16">SQL + Vector</text>
+
+            <!-- Kotak kasar: Growth & Monitoring -->
+            <path d="M254 168 C260 162, 356 164, 360 172 C364 184, 362 214, 354 220 C340 225, 258 224, 252 214 Z"
+                  stroke="#38BDF8" stroke-width="2" stroke-linecap="round" class="sketch-path sketch-path-delay-3"/>
+            <text x="306" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Caveat, cursive" font-size="16">SEO &amp; Alerts</text>
+            <text x="306" y="207" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="8.5">99.9% uptime</text>
+
+            <!-- Coretan garis penekanan kiri bawah -->
+            <path d="M20 170 Q42 150 68 182 Q88 205 118 190" stroke="#7DD3FC" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65" class="sketch-path sketch-path-delay-2"/>
+            <text x="64" y="220" text-anchor="middle" fill="#7DD3FC" font-family="Caveat, cursive" font-size="16">iterasi cepat</text>
+          </svg>
+
+          <div class="mt-3 pt-3 border-t border-frost/10 flex items-center justify-between text-[11px] font-mono text-mist">
+            <span>status: <span class="text-ice font-semibold">teruji di produksi</span></span>
+            <span>rev. 2026.12</span>
           </div>
         </div>
 
-        <!-- Kolom Kanan: Papan Sketsa Arsitektur Kasar (Animated SVG) -->
-        <div class="lg:col-span-5 relative" data-aos="fade-left" data-aos-duration="900">
-          <!-- Sticky Note Tulisan Tangan (Kiri Atas) -->
-          <div class="hidden sm:block absolute -top-6 -left-6 z-20 bg-cobalt border border-ice/50 rounded-lg px-3.5 py-2 shadow-xl animate-float-note">
-            <p class="font-hand text-lg text-frost leading-tight">
-              sketsa v3 &mdash; revisi ke-12!<br>
-              <span class="text-ice">✓ bottleneck beres</span>
-            </p>
-          </div>
+        <!-- Sticky Note Kanan Bawah -->
+        <div class="hidden sm:block absolute -bottom-5 -right-4 z-20 bg-sapphire border border-frost/40 rounded-lg px-3.5 py-2 shadow-xl animate-float-note-alt">
+          <p class="font-hand text-lg text-white leading-none">
+            no shortcut, pure craft ✍
+          </p>
+        </div>
+      </div>
+    </div>
 
-          <!-- Papan Blueprint Sketsa -->
-          <div class="bg-midnight/95 border border-frost/25 rounded-2xl p-6 shadow-2xl relative">
-            <div class="flex items-center justify-between font-mono text-[10px] tracking-widest uppercase text-frost/60 mb-4 border-b border-frost/10 pb-3">
-              <span>FIG 01. ARCHITECTURE SKETCH</span>
-              <span class="text-ice">LIVE DRAFT</span>
-            </div>
+    <!-- Baris Statistik Monograph — Proven Experience (Centered & Unique Doodles) -->
+    <div class="relative mt-24 pt-16 pb-6 border-t border-frost/15 overflow-hidden" data-aos="fade-up">
 
-            <!-- SVG Diagram Kasar dengan animasi draw -->
-            <svg viewBox="0 0 380 250" class="w-full h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <!-- Kotak kasar: Client / User -->
-              <path d="M18 42 C20 34, 108 32, 114 40 C118 48, 116 86, 110 92 C100 98, 22 96, 18 88 Z"
-                    stroke="#7DD3FC" stroke-width="2" stroke-linecap="round" class="sketch-path"/>
-              <text x="65" y="64" text-anchor="middle" fill="#F8FAFC" font-family="Caveat, cursive" font-size="18" font-weight="600">Client / Web</text>
-              <text x="65" y="81" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="9">API + UI</text>
+      <!-- Coretan Halus Latar Belakang (Dekoratif) -->
+      <svg class="absolute top-6 left-1/2 -translate-x-1/2 w-[760px] max-w-full h-32 opacity-25 pointer-events-none" viewBox="0 0 760 120" fill="none">
+        <path d="M40 92 Q180 18 380 62 T720 34" stroke="#7DD3FC" stroke-width="1.2" stroke-dasharray="5 6"/>
+        <path d="M120 26 Q142 14 158 34" stroke="#38BDF8" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M615 78 L632 95 M632 78 L615 95" stroke="#7DD3FC" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
 
-              <!-- Panah mengalir Client -> Engine -->
-              <path d="M118 66 Q148 56 172 68" stroke="#38BDF8" stroke-width="2" class="flow-dash"/>
-              <path d="M165 62 L175 68 L166 75" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sketch-path sketch-path-delay-1"/>
+      <!-- Judul Tengah dengan Coretan Halus -->
+      <div class="text-center max-w-2xl mx-auto mb-16 relative">
+        <p class="font-mono text-[11px] tracking-[0.26em] text-ice uppercase mb-3">
+          // Proven Experience
+        </p>
 
-              <!-- Kotak kasar tengah: Core Engine -->
-              <path d="M180 28 C192 20, 344 22, 356 30 C362 42, 358 102, 350 110 C338 116, 186 114, 178 104 Z"
-                    stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" fill="rgba(56,189,248,0.08)" class="sketch-path sketch-path-delay-1"/>
-              <text x="268" y="60" text-anchor="middle" fill="#FFFFFF" font-family="Caveat, cursive" font-size="22" font-weight="700">Core Engine</text>
-              <text x="268" y="80" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="9">Auth • Queue • AI RAG</text>
-              <text x="268" y="96" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="9">Auto-Deploy &amp; Scale</text>
-
-              <!-- Panah ke bawah: Engine -> DB -->
-              <path d="M225 116 Q210 144 205 162" stroke="#38BDF8" stroke-width="2" class="flow-dash"/>
-              <!-- Panah ke bawah: Engine -> Growth/Analytics -->
-              <path d="M312 116 Q326 144 330 162" stroke="#7DD3FC" stroke-width="2" class="flow-dash"/>
-
-              <!-- Silinder kasar: Database -->
-              <ellipse cx="185" cy="176" rx="44" ry="11" stroke="#7DD3FC" stroke-width="2" class="sketch-path sketch-path-delay-2"/>
-              <path d="M141 176 L141 214 C141 224, 229 224, 229 214 L229 176" stroke="#7DD3FC" stroke-width="2" class="sketch-path sketch-path-delay-2"/>
-              <text x="185" y="203" text-anchor="middle" fill="#F8FAFC" font-family="Caveat, cursive" font-size="16">SQL + Vector</text>
-
-              <!-- Kotak kasar: Growth & Monitoring -->
-              <path d="M254 168 C260 162, 356 164, 360 172 C364 184, 362 214, 354 220 C340 225, 258 224, 252 214 Z"
-                    stroke="#38BDF8" stroke-width="2" stroke-linecap="round" class="sketch-path sketch-path-delay-3"/>
-              <text x="306" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Caveat, cursive" font-size="16">SEO &amp; Alerts</text>
-              <text x="306" y="207" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="8.5">99.9% uptime</text>
-
-              <!-- Coretan garis penekanan kiri bawah -->
-              <path d="M20 170 Q42 150 68 182 Q88 205 118 190" stroke="#7DD3FC" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65" class="sketch-path sketch-path-delay-2"/>
-              <text x="64" y="220" text-anchor="middle" fill="#7DD3FC" font-family="Caveat, cursive" font-size="16">iterasi cepat</text>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight inline-block relative">
+          Pengalaman yang
+          <span class="relative inline-block font-serif italic font-normal text-frost px-1">
+            teruji waktu.
+            <!-- Garis bawah coretan tangan halus -->
+            <svg class="absolute -bottom-2 left-0 w-full h-3 text-ice" viewBox="0 0 180 12" fill="none" preserveAspectRatio="none">
+              <path d="M2 8 Q45 2 92 7 T178 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
+          </span>
+        </h2>
 
-            <div class="mt-3 pt-3 border-t border-frost/10 flex items-center justify-between text-[11px] font-mono text-mist">
-              <span>status: <span class="text-ice font-semibold">teruji di produksi</span></span>
-              <span>rev. 2026.12</span>
-            </div>
-          </div>
-
-          <!-- Sticky Note Kanan Bawah -->
-          <div class="hidden sm:block absolute -bottom-5 -right-4 z-20 bg-sapphire border border-frost/40 rounded-lg px-3.5 py-2 shadow-xl animate-float-note-alt">
-            <p class="font-hand text-lg text-white leading-none">
-              no shortcut, pure craft ✍
-            </p>
-          </div>
-        </div>
+        <p class="font-hand text-xl text-frost/80 mt-5 -rotate-1 inline-block">
+          ~ angka nyata, bukan sekadar janji ~
+        </p>
       </div>
 
-      <!-- Baris Statistik Monograph — Proven Experience (Centered & Unique Doodles) -->
-      <div class="relative mt-24 pt-16 pb-6 border-t border-frost/15 overflow-hidden" data-aos="fade-up">
+      <!-- Grid Statistik Tengah (Tanpa Kotak, pakai garis tipis silang) -->
+      <div class="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 text-center">
 
-        <!-- Coretan Halus Latar Belakang (Dekoratif) -->
-        <svg class="absolute top-6 left-1/2 -translate-x-1/2 w-[760px] max-w-full h-32 opacity-25 pointer-events-none" viewBox="0 0 760 120" fill="none">
-          <path d="M40 92 Q180 18 380 62 T720 34" stroke="#7DD3FC" stroke-width="1.2" stroke-dasharray="5 6"/>
-          <path d="M120 26 Q142 14 158 34" stroke="#38BDF8" stroke-width="1.4" stroke-linecap="round"/>
-          <path d="M615 78 L632 95 M632 78 L615 95" stroke="#7DD3FC" stroke-width="1.3" stroke-linecap="round"/>
-        </svg>
-
-        <!-- Judul Tengah dengan Coretan Halus -->
-        <div class="text-center max-w-2xl mx-auto mb-16 relative">
-          <p class="font-mono text-[11px] tracking-[0.26em] text-ice uppercase mb-3">
-            // Proven Experience
-          </p>
-
-          <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight inline-block relative">
-            Pengalaman yang
-            <span class="relative inline-block font-serif italic font-normal text-frost px-1">
-              teruji waktu.
-              <!-- Garis bawah coretan tangan halus -->
-              <svg class="absolute -bottom-2 left-0 w-full h-3 text-ice" viewBox="0 0 180 12" fill="none" preserveAspectRatio="none">
-                <path d="M2 8 Q45 2 92 7 T178 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
+        <!-- Item 1 -->
+        <div class="group py-9 px-6 border-b border-frost/15 sm:border-r lg:border-r">
+          <div class="inline-flex items-center justify-center gap-3 mb-3">
+            <i data-lucide="users" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
+            <span class="font-mono text-4xl font-bold text-white tracking-tight">
+              100<span class="text-ice">+</span>
             </span>
-          </h2>
-
-          <p class="font-hand text-xl text-frost/80 mt-5 -rotate-1 inline-block">
-            ~ angka nyata, bukan sekadar janji ~
-          </p>
+          </div>
+          <p class="text-sm text-mist">Klien &amp; partner bisnis</p>
         </div>
 
-        <!-- Grid Statistik Tengah (Tanpa Kotak, pakai garis tipis silang) -->
-        <div class="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 text-center">
-
-          <!-- Item 1 -->
-          <div class="group py-9 px-6 border-b border-frost/15 sm:border-r lg:border-r">
-            <div class="inline-flex items-center justify-center gap-3 mb-3">
-              <i data-lucide="users" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
-              <span class="font-mono text-4xl font-bold text-white tracking-tight">
-                100<span class="text-ice">+</span>
-              </span>
-            </div>
-            <p class="text-sm text-mist">Klien &amp; partner bisnis</p>
+        <!-- Item 2 -->
+        <div class="group py-9 px-6 border-b border-frost/15 lg:border-r">
+          <div class="inline-flex items-center justify-center gap-3 mb-3">
+            <i data-lucide="folder-check" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
+            <span class="font-mono text-4xl font-bold text-white tracking-tight">
+              50<span class="text-ice">+</span>
+            </span>
           </div>
-
-          <!-- Item 2 -->
-          <div class="group py-9 px-6 border-b border-frost/15 lg:border-r">
-            <div class="inline-flex items-center justify-center gap-3 mb-3">
-              <i data-lucide="folder-check" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
-              <span class="font-mono text-4xl font-bold text-white tracking-tight">
-                50<span class="text-ice">+</span>
-              </span>
-            </div>
-            <p class="text-sm text-mist">Proyek berhasil dirilis</p>
-          </div>
-
-          <!-- Item 3 -->
-          <div class="group py-9 px-6 border-b border-frost/15 sm:border-r lg:border-r-0">
-            <div class="inline-flex items-center justify-center gap-3 mb-3">
-              <i data-lucide="history" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
-              <span class="font-mono text-4xl font-bold text-white tracking-tight">
-                5<span class="text-ice">+</span>
-              </span>
-            </div>
-            <p class="text-sm text-mist">Tahun pengalaman nyata</p>
-          </div>
-
-          <!-- Item 4 -->
-          <div class="group py-9 px-6 border-b border-frost/15 lg:border-b-0 lg:border-r">
-            <div class="inline-flex items-center justify-center gap-3 mb-3">
-              <i data-lucide="handshake" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
-              <span class="font-mono text-4xl font-bold text-white tracking-tight">
-                95<span class="text-ice">%</span>
-              </span>
-            </div>
-            <p class="text-sm text-mist">Klien kembali bekerja sama</p>
-          </div>
-
-          <!-- Item 5 -->
-          <div class="group py-9 px-6 border-b border-frost/15 sm:border-b-0 sm:border-r">
-            <div class="inline-flex items-center justify-center gap-3 mb-3">
-              <i data-lucide="building-2" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
-              <span class="font-mono text-4xl font-bold text-white tracking-tight">
-                10<span class="text-ice">+</span>
-              </span>
-            </div>
-            <p class="text-sm text-mist">Sektor industri dilayani</p>
-          </div>
-
-          <!-- Item 6 (Dengan coretan lingkaran halus) -->
-          <div class="group py-9 px-6 relative">
-            <div class="relative inline-flex items-center justify-center gap-2.5 mb-3 px-4 py-1">
-              <!-- Lingkaran coretan tangan tipis -->
-              <svg class="absolute inset-0 w-full h-full text-ice/55 pointer-events-none" viewBox="0 0 210 56" fill="none" preserveAspectRatio="none">
-                <path d="M12 28 C16 6, 194 4, 198 28 C202 50, 22 54, 10 32" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-              </svg>
-              <i data-lucide="smile" class="w-6 h-6 text-ice stroke-[1.6] shrink-0"></i>
-              <span class="font-serif italic text-3xl text-ice leading-none whitespace-nowrap">
-                Tak Terhitung
-              </span>
-            </div>
-            <p class="text-sm text-mist">Senyum puas saat proyek rilis</p>
-          </div>
-
+          <p class="text-sm text-mist">Proyek berhasil dirilis</p>
         </div>
 
-        <!-- Coretan garis penutup tipis di bawah -->
-        <div class="mt-10 flex justify-center">
-          <svg class="w-40 h-5 text-frost/35" viewBox="0 0 160 20" fill="none">
-            <path d="M4 10 Q40 2 80 10 T156 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
+        <!-- Item 3 -->
+        <div class="group py-9 px-6 border-b border-frost/15 sm:border-r lg:border-r-0">
+          <div class="inline-flex items-center justify-center gap-3 mb-3">
+            <i data-lucide="history" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
+            <span class="font-mono text-4xl font-bold text-white tracking-tight">
+              5<span class="text-ice">+</span>
+            </span>
+          </div>
+          <p class="text-sm text-mist">Tahun pengalaman nyata</p>
         </div>
+
+        <!-- Item 4 -->
+        <div class="group py-9 px-6 border-b border-frost/15 lg:border-b-0 lg:border-r">
+          <div class="inline-flex items-center justify-center gap-3 mb-3">
+            <i data-lucide="handshake" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
+            <span class="font-mono text-4xl font-bold text-white tracking-tight">
+              95<span class="text-ice">%</span>
+            </span>
+          </div>
+          <p class="text-sm text-mist">Klien kembali bekerja sama</p>
+        </div>
+
+        <!-- Item 5 -->
+        <div class="group py-9 px-6 border-b border-frost/15 sm:border-b-0 sm:border-r">
+          <div class="inline-flex items-center justify-center gap-3 mb-3">
+            <i data-lucide="building-2" class="w-6 h-6 text-ice/90 stroke-[1.6] group-hover:scale-110 transition"></i>
+            <span class="font-mono text-4xl font-bold text-white tracking-tight">
+              10<span class="text-ice">+</span>
+            </span>
+          </div>
+          <p class="text-sm text-mist">Sektor industri dilayani</p>
+        </div>
+
+        <!-- Item 6 (Dengan coretan lingkaran halus) -->
+        <div class="group py-9 px-6 relative">
+          <div class="relative inline-flex items-center justify-center gap-2.5 mb-3 px-4 py-1">
+            <!-- Lingkaran coretan tangan tipis -->
+            <svg class="absolute inset-0 w-full h-full text-ice/55 pointer-events-none" viewBox="0 0 210 56" fill="none" preserveAspectRatio="none">
+              <path d="M12 28 C16 6, 194 4, 198 28 C202 50, 22 54, 10 32" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <i data-lucide="smile" class="w-6 h-6 text-ice stroke-[1.6] shrink-0"></i>
+            <span class="font-serif italic text-3xl text-ice leading-none whitespace-nowrap">
+              Tak Terhitung
+            </span>
+          </div>
+          <p class="text-sm text-mist">Senyum puas saat proyek rilis</p>
+        </div>
+
+      </div>
+
+      <!-- Coretan garis penutup tipis di bawah -->
+      <div class="mt-10 flex justify-center">
+        <svg class="w-40 h-5 text-frost/35" viewBox="0 0 160 20" fill="none">
+          <path d="M4 10 Q40 2 80 10 T156 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ======================================================
-       PROSES KERJA — KONSEP PAPAN & PAKU TEMPEL 3D (BG: Midnight)
-  ====================================================== -->
-  <section class="relative bg-midnight monograph-grid border-b border-frost/15 py-24 overflow-hidden">
-    <div class="max-w-7xl mx-auto px-6 relative">
-      <!-- Header Section -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-aos="fade-up">
-        <div class="max-w-2xl">
-          <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-3">
-            04 / Dari Coretan ke Produksi
-          </p>
-          <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
-            Disiplin kerja keras di balik setiap
-            <span class="font-serif italic font-normal text-frost">baris kode.</span>
-          </h2>
+<!-- ======================================================
+      PROSES KERJA — KONSEP PAPAN & PAKU TEMPEL 3D (BG: Midnight)
+====================================================== -->
+<section class="relative bg-midnight monograph-grid border-b border-frost/15 py-24 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-6 relative">
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-aos="fade-up">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-3">
+          04 / Dari Coretan ke Produksi
+        </p>
+        <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
+          Disiplin kerja keras di balik setiap
+          <span class="font-serif italic font-normal text-frost">baris kode.</span>
+        </h2>
+      </div>
+      <span class="font-hand text-2xl text-ice rotate-2 inline-block">
+        proses transparan, nol tebak-tebakan
+      </span>
+    </div>
+
+    <!-- Bingkai Papan Kerja (Blueprint Pinboard) -->
+    <div class="relative rounded-3xl bg-abyss/80 border-2 border-frost/20 p-6 sm:p-10 lg:p-14 shadow-2xl shadow-abyss/80"
+          style="background-image: radial-gradient(rgba(125,211,252,0.09) 1px, transparent 1px); background-size: 22px 22px;"
+          data-aos="fade-up" data-aos-delay="60">
+
+      <!-- Baut Sudut Papan -->
+      <span class="absolute top-4 left-4 w-3 h-3 rounded-full bg-cobalt border border-frost/40"></span>
+      <span class="absolute top-4 right-4 w-3 h-3 rounded-full bg-cobalt border border-frost/40"></span>
+      <span class="absolute bottom-4 left-4 w-3 h-3 rounded-full bg-cobalt border border-frost/40"></span>
+      <span class="absolute bottom-4 right-4 w-3 h-3 rounded-full bg-cobalt border border-frost/40"></span>
+
+      <!-- Label Papan -->
+      <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-frost/60 uppercase mb-10 pb-3 border-b border-frost/10">
+        <span>BOARD // SPRINT_WORKFLOW_2026</span>
+        <span class="hidden sm:inline text-ice/80">hover catatan untuk meluruskan</span>
+      </div>
+
+      <!-- Benang Penghubung Antar Paku (Desktop) -->
+      <div class="hidden lg:block absolute top-28 left-14 right-14 h-28 z-0 pointer-events-none">
+        <svg viewBox="0 0 1100 120" class="w-full h-full" fill="none" preserveAspectRatio="none">
+          <path d="M95 28 Q240 85 385 52 T685 26 T985 68" stroke="#38BDF8" stroke-width="1.8" class="flow-dash" opacity="0.75"/>
+        </svg>
+      </div>
+
+      <!-- Memo Kecil Tambahan (Aksen Messy + Paku Biru) -->
+      <div class="hidden xl:block absolute -top-5 right-24 z-20 bg-sapphire border border-ice/40 px-4 pt-4 pb-1.5 rounded-sm shadow-lg rotate-3">
+        <div class="absolute -top-2 left-1/2 -translate-x-1/2 w-5 h-5 pointer-events-none" aria-hidden="true">
+          <span class="block w-4 h-4 rounded-full shadow-[2px_5px_6px_rgba(0,0,0,0.65)]"
+                style="background: radial-gradient(circle at 35% 30%, #93C5FD 0%, #2563EB 45%, #1E3A8A 100%);"></span>
         </div>
-        <span class="font-hand text-2xl text-ice rotate-2 inline-block">
-          proses transparan, nol tebak-tebakan
+        <span class="font-hand text-lg text-frost">no shortcut, real craft!</span>
+      </div>
+
+      <!-- Grid 4 Kertas Tempel -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-6 items-start relative z-10">
+
+        <!-- Kertas 01 (Paku Tempel Merah) -->
+        <div class="group relative bg-cobalt border border-frost/25 rounded-sm p-6 pt-10 shadow-[8px_12px_28px_rgba(2,6,23,0.65)] transition-all duration-300 -rotate-2 lg:-mt-2 hover:rotate-0 hover:-translate-y-2 hover:z-30 hover:border-ice"
+              data-aos="fade-up" data-aos-delay="60">
+          <!-- Paku Tempel 3D (Merah) -->
+          <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none" aria-hidden="true">
+            <!-- Bayangan jatuh di kertas -->
+            <span class="absolute top-3.5 left-2.5 w-6 h-4 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
+            <!-- Batang/leher bawah paku -->
+            <span class="absolute top-4 left-1/2 -translate-x-1/2 w-2.5 h-3.5 rounded-full bg-gradient-to-b from-slate-300 to-slate-600 shadow-sm"></span>
+            <!-- Kepala paku bulat mengilap -->
+            <span class="relative block w-7 h-7 rounded-full border border-red-900/60 shadow-[inset_-2px_-3px_6px_rgba(0,0,0,0.45),0_4px_8px_rgba(0,0,0,0.5)]"
+                  style="background: radial-gradient(circle at 32% 28%, #FCA5A5 0%, #EF4444 38%, #B91C1C 78%, #7F1D1D 100%);">
+              <span class="absolute top-1.5 left-1.5 w-2 h-1.5 rounded-full bg-white/75 blur-[0.5px] -rotate-30"></span>
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between mb-4 border-b border-dashed border-frost/20 pb-2">
+            <span class="font-mono text-2xl font-extrabold text-ice">01</span>
+            <span class="font-hand text-lg text-frost/90">bedah masalah</span>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Riset &amp; Coretan Awal</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Kami membedah akar masalah bisnis Anda, bukan sekadar mencatat daftar fitur. Hasilnya: peta sistem dan prioritas yang tajam.
+          </p>
+          <div class="mt-5 font-mono text-[10px] text-frost/60 uppercase tracking-wider">
+            #note-01 &bull; discovery
+          </div>
+        </div>
+
+        <!-- Kertas 02 (Paku Tempel Hijau) -->
+        <div class="group relative bg-sapphire border border-frost/30 rounded-sm p-6 pt-10 shadow-[8px_12px_28px_rgba(2,6,23,0.65)] transition-all duration-300 rotate-2 lg:mt-8 hover:rotate-0 hover:-translate-y-2 hover:z-30 hover:border-ice"
+              data-aos="fade-up" data-aos-delay="130">
+          <!-- Paku Tempel 3D (Hijau) -->
+          <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none" aria-hidden="true">
+            <span class="absolute top-3.5 left-2.5 w-6 h-4 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
+            <span class="absolute top-4 left-1/2 -translate-x-1/2 w-2.5 h-3.5 rounded-full bg-gradient-to-b from-slate-300 to-slate-600 shadow-sm"></span>
+            <span class="relative block w-7 h-7 rounded-full border border-emerald-950/60 shadow-[inset_-2px_-3px_6px_rgba(0,0,0,0.45),0_4px_8px_rgba(0,0,0,0.5)]"
+                  style="background: radial-gradient(circle at 32% 28%, #86EFAC 0%, #22C55E 40%, #15803D 80%, #14532D 100%);">
+              <span class="absolute top-1.5 left-1.5 w-2 h-1.5 rounded-full bg-white/75 blur-[0.5px] -rotate-30"></span>
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between mb-4 border-b border-dashed border-frost/20 pb-2">
+            <span class="font-mono text-2xl font-extrabold text-ice">02</span>
+            <span class="font-hand text-lg text-frost/90">fondasi kuat</span>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Arsitektur &amp; Prototipe</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Merancang skema database, keamanan API, dan alur antarmuka interaktif sehingga Anda bisa menguji arah produk lebih cepat.
+          </p>
+          <div class="mt-5 font-mono text-[10px] text-frost/60 uppercase tracking-wider">
+            #note-02 &bull; blueprint
+          </div>
+        </div>
+
+        <!-- Kertas 03 (Paku Tempel Kuning) -->
+        <div class="group relative bg-[#102542] border border-frost/25 rounded-sm p-6 pt-10 shadow-[8px_12px_28px_rgba(2,6,23,0.65)] transition-all duration-300 -rotate-1 lg:mt-1 hover:rotate-0 hover:-translate-y-2 hover:z-30 hover:border-ice"
+              data-aos="fade-up" data-aos-delay="200">
+          <!-- Paku Tempel 3D (Kuning) -->
+          <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none" aria-hidden="true">
+            <span class="absolute top-3.5 left-2.5 w-6 h-4 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
+            <span class="absolute top-4 left-1/2 -translate-x-1/2 w-2.5 h-3.5 rounded-full bg-gradient-to-b from-slate-300 to-slate-600 shadow-sm"></span>
+            <span class="relative block w-7 h-7 rounded-full border border-amber-900/60 shadow-[inset_-2px_-3px_6px_rgba(0,0,0,0.4),0_4px_8px_rgba(0,0,0,0.5)]"
+                  style="background: radial-gradient(circle at 32% 28%, #FEF08A 0%, #FACC15 42%, #CA8A04 82%, #854D0E 100%);">
+              <span class="absolute top-1.5 left-1.5 w-2 h-1.5 rounded-full bg-white/80 blur-[0.5px] -rotate-30"></span>
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between mb-4 border-b border-dashed border-frost/20 pb-2">
+            <span class="font-mono text-2xl font-extrabold text-ice">03</span>
+            <span class="font-hand text-lg text-frost/90">eksekusi penuh</span>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Engineering &amp; Uji Beban</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Kode ditulis rapi, terdokumentasi, dan diuji pada skenario dunia nyata untuk memastikan kecepatan serta ketahanan saat trafik melonjak.
+          </p>
+          <div class="mt-5 font-mono text-[10px] text-frost/60 uppercase tracking-wider">
+            #note-03 &bull; build &amp; qa
+          </div>
+        </div>
+
+        <!-- Kertas 04 (Paku Tempel Biru) -->
+        <div class="group relative bg-[#16345C] border border-ice/50 rounded-sm p-6 pt-10 shadow-[10px_14px_32px_rgba(56,189,248,0.16)] transition-all duration-300 rotate-2 lg:mt-9 hover:rotate-0 hover:-translate-y-2 hover:z-30 hover:border-ice"
+              data-aos="fade-up" data-aos-delay="270">
+          <!-- Paku Tempel 3D (Biru) -->
+          <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none" aria-hidden="true">
+            <span class="absolute top-3.5 left-2.5 w-6 h-4 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
+            <span class="absolute top-4 left-1/2 -translate-x-1/2 w-2.5 h-3.5 rounded-full bg-gradient-to-b from-slate-300 to-slate-600 shadow-sm"></span>
+            <span class="relative block w-7 h-7 rounded-full border border-blue-950/60 shadow-[inset_-2px_-3px_6px_rgba(0,0,0,0.45),0_4px_8px_rgba(0,0,0,0.5)]"
+                  style="background: radial-gradient(circle at 32% 28%, #93C5FD 0%, #3B82F6 40%, #1D4ED8 80%, #1E3A8A 100%);">
+              <span class="absolute top-1.5 left-1.5 w-2 h-1.5 rounded-full bg-white/80 blur-[0.5px] -rotate-30"></span>
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between mb-4 border-b border-dashed border-ice/35 pb-2">
+            <span class="font-mono text-2xl font-extrabold text-white">04</span>
+            <span class="font-hand text-xl text-ice font-bold">gas produksi!</span>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Deploy &amp; Scale Growth</h3>
+          <p class="text-sm text-slate-200 leading-relaxed">
+            Peluncuran otomatis ke server produksi, pemantauan log real-time, serta dukungan strategi SEO &amp; marketing agar produk langsung menghasilkan.
+          </p>
+          <div class="mt-5 font-mono text-[10px] text-ice font-semibold uppercase tracking-wider">
+            #note-04 &bull; live &amp; scale ✓
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Catatan Kaki Tangan di Bawah Papan -->
+      <div class="mt-12 pt-4 border-t border-frost/10 flex flex-wrap items-center justify-between gap-3">
+        <span class="font-hand text-xl text-frost/75 -rotate-1">
+          * setiap catatan di atas melewati review sebelum lanjut ke tahap berikutnya
+        </span>
+        <span class="font-mono text-[10px] text-frost/50 tracking-widest uppercase">
+          PINBOARD REV 04
         </span>
       </div>
-
-      <!-- Bingkai Papan Kerja (Blueprint Pinboard) -->
-      <div class="relative rounded-3xl bg-abyss/80 border-2 border-frost/20 p-6 sm:p-10 lg:p-14 shadow-2xl shadow-abyss/80"
-           style="background-image: radial-gradient(rgba(125,211,252,0.09) 1px, transparent 1px); background-size: 22px 22px;"
-           data-aos="fade-up" data-aos-delay="60">
-
-        <!-- Baut Sudut Papan -->
-        <span class="absolute top-4 left-4 w-3 h-3 rounded-full bg-cobalt border border-frost/40"></span>
-        <span class="absolute top-4 right-4 w-3 h-3 rounded-full bg-cobalt border border-frost/40"></span>
-        <span class="absolute bottom-4 left-4 w-3 h-3 rounded-full bg-cobalt border border-frost/40"></span>
-        <span class="absolute bottom-4 right-4 w-3 h-3 rounded-full bg-cobalt border border-frost/40"></span>
-
-        <!-- Label Papan -->
-        <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-frost/60 uppercase mb-10 pb-3 border-b border-frost/10">
-          <span>BOARD // SPRINT_WORKFLOW_2026</span>
-          <span class="hidden sm:inline text-ice/80">hover catatan untuk meluruskan</span>
-        </div>
-
-        <!-- Benang Penghubung Antar Paku (Desktop) -->
-        <div class="hidden lg:block absolute top-28 left-14 right-14 h-28 z-0 pointer-events-none">
-          <svg viewBox="0 0 1100 120" class="w-full h-full" fill="none" preserveAspectRatio="none">
-            <path d="M95 28 Q240 85 385 52 T685 26 T985 68" stroke="#38BDF8" stroke-width="1.8" class="flow-dash" opacity="0.75"/>
-          </svg>
-        </div>
-
-        <!-- Memo Kecil Tambahan (Aksen Messy + Paku Biru) -->
-        <div class="hidden xl:block absolute -top-5 right-24 z-20 bg-sapphire border border-ice/40 px-4 pt-4 pb-1.5 rounded-sm shadow-lg rotate-3">
-          <div class="absolute -top-2 left-1/2 -translate-x-1/2 w-5 h-5 pointer-events-none" aria-hidden="true">
-            <span class="block w-4 h-4 rounded-full shadow-[2px_5px_6px_rgba(0,0,0,0.65)]"
-                  style="background: radial-gradient(circle at 35% 30%, #93C5FD 0%, #2563EB 45%, #1E3A8A 100%);"></span>
-          </div>
-          <span class="font-hand text-lg text-frost">no shortcut, real craft!</span>
-        </div>
-
-        <!-- Grid 4 Kertas Tempel -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-6 items-start relative z-10">
-
-          <!-- Kertas 01 (Paku Tempel Merah) -->
-          <div class="group relative bg-cobalt border border-frost/25 rounded-sm p-6 pt-10 shadow-[8px_12px_28px_rgba(2,6,23,0.65)] transition-all duration-300 -rotate-2 lg:-mt-2 hover:rotate-0 hover:-translate-y-2 hover:z-30 hover:border-ice"
-               data-aos="fade-up" data-aos-delay="60">
-            <!-- Paku Tempel 3D (Merah) -->
-            <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none" aria-hidden="true">
-              <!-- Bayangan jatuh di kertas -->
-              <span class="absolute top-3.5 left-2.5 w-6 h-4 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
-              <!-- Batang/leher bawah paku -->
-              <span class="absolute top-4 left-1/2 -translate-x-1/2 w-2.5 h-3.5 rounded-full bg-gradient-to-b from-slate-300 to-slate-600 shadow-sm"></span>
-              <!-- Kepala paku bulat mengilap -->
-              <span class="relative block w-7 h-7 rounded-full border border-red-900/60 shadow-[inset_-2px_-3px_6px_rgba(0,0,0,0.45),0_4px_8px_rgba(0,0,0,0.5)]"
-                    style="background: radial-gradient(circle at 32% 28%, #FCA5A5 0%, #EF4444 38%, #B91C1C 78%, #7F1D1D 100%);">
-                <span class="absolute top-1.5 left-1.5 w-2 h-1.5 rounded-full bg-white/75 blur-[0.5px] -rotate-30"></span>
-              </span>
-            </div>
-
-            <div class="flex items-center justify-between mb-4 border-b border-dashed border-frost/20 pb-2">
-              <span class="font-mono text-2xl font-extrabold text-ice">01</span>
-              <span class="font-hand text-lg text-frost/90">bedah masalah</span>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-2">Riset &amp; Coretan Awal</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Kami membedah akar masalah bisnis Anda, bukan sekadar mencatat daftar fitur. Hasilnya: peta sistem dan prioritas yang tajam.
-            </p>
-            <div class="mt-5 font-mono text-[10px] text-frost/60 uppercase tracking-wider">
-              #note-01 &bull; discovery
-            </div>
-          </div>
-
-          <!-- Kertas 02 (Paku Tempel Hijau) -->
-          <div class="group relative bg-sapphire border border-frost/30 rounded-sm p-6 pt-10 shadow-[8px_12px_28px_rgba(2,6,23,0.65)] transition-all duration-300 rotate-2 lg:mt-8 hover:rotate-0 hover:-translate-y-2 hover:z-30 hover:border-ice"
-               data-aos="fade-up" data-aos-delay="130">
-            <!-- Paku Tempel 3D (Hijau) -->
-            <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none" aria-hidden="true">
-              <span class="absolute top-3.5 left-2.5 w-6 h-4 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
-              <span class="absolute top-4 left-1/2 -translate-x-1/2 w-2.5 h-3.5 rounded-full bg-gradient-to-b from-slate-300 to-slate-600 shadow-sm"></span>
-              <span class="relative block w-7 h-7 rounded-full border border-emerald-950/60 shadow-[inset_-2px_-3px_6px_rgba(0,0,0,0.45),0_4px_8px_rgba(0,0,0,0.5)]"
-                    style="background: radial-gradient(circle at 32% 28%, #86EFAC 0%, #22C55E 40%, #15803D 80%, #14532D 100%);">
-                <span class="absolute top-1.5 left-1.5 w-2 h-1.5 rounded-full bg-white/75 blur-[0.5px] -rotate-30"></span>
-              </span>
-            </div>
-
-            <div class="flex items-center justify-between mb-4 border-b border-dashed border-frost/20 pb-2">
-              <span class="font-mono text-2xl font-extrabold text-ice">02</span>
-              <span class="font-hand text-lg text-frost/90">fondasi kuat</span>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-2">Arsitektur &amp; Prototipe</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Merancang skema database, keamanan API, dan alur antarmuka interaktif sehingga Anda bisa menguji arah produk lebih cepat.
-            </p>
-            <div class="mt-5 font-mono text-[10px] text-frost/60 uppercase tracking-wider">
-              #note-02 &bull; blueprint
-            </div>
-          </div>
-
-          <!-- Kertas 03 (Paku Tempel Kuning) -->
-          <div class="group relative bg-[#102542] border border-frost/25 rounded-sm p-6 pt-10 shadow-[8px_12px_28px_rgba(2,6,23,0.65)] transition-all duration-300 -rotate-1 lg:mt-1 hover:rotate-0 hover:-translate-y-2 hover:z-30 hover:border-ice"
-               data-aos="fade-up" data-aos-delay="200">
-            <!-- Paku Tempel 3D (Kuning) -->
-            <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none" aria-hidden="true">
-              <span class="absolute top-3.5 left-2.5 w-6 h-4 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
-              <span class="absolute top-4 left-1/2 -translate-x-1/2 w-2.5 h-3.5 rounded-full bg-gradient-to-b from-slate-300 to-slate-600 shadow-sm"></span>
-              <span class="relative block w-7 h-7 rounded-full border border-amber-900/60 shadow-[inset_-2px_-3px_6px_rgba(0,0,0,0.4),0_4px_8px_rgba(0,0,0,0.5)]"
-                    style="background: radial-gradient(circle at 32% 28%, #FEF08A 0%, #FACC15 42%, #CA8A04 82%, #854D0E 100%);">
-                <span class="absolute top-1.5 left-1.5 w-2 h-1.5 rounded-full bg-white/80 blur-[0.5px] -rotate-30"></span>
-              </span>
-            </div>
-
-            <div class="flex items-center justify-between mb-4 border-b border-dashed border-frost/20 pb-2">
-              <span class="font-mono text-2xl font-extrabold text-ice">03</span>
-              <span class="font-hand text-lg text-frost/90">eksekusi penuh</span>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-2">Engineering &amp; Uji Beban</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Kode ditulis rapi, terdokumentasi, dan diuji pada skenario dunia nyata untuk memastikan kecepatan serta ketahanan saat trafik melonjak.
-            </p>
-            <div class="mt-5 font-mono text-[10px] text-frost/60 uppercase tracking-wider">
-              #note-03 &bull; build &amp; qa
-            </div>
-          </div>
-
-          <!-- Kertas 04 (Paku Tempel Biru) -->
-          <div class="group relative bg-[#16345C] border border-ice/50 rounded-sm p-6 pt-10 shadow-[10px_14px_32px_rgba(56,189,248,0.16)] transition-all duration-300 rotate-2 lg:mt-9 hover:rotate-0 hover:-translate-y-2 hover:z-30 hover:border-ice"
-               data-aos="fade-up" data-aos-delay="270">
-            <!-- Paku Tempel 3D (Biru) -->
-            <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none" aria-hidden="true">
-              <span class="absolute top-3.5 left-2.5 w-6 h-4 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
-              <span class="absolute top-4 left-1/2 -translate-x-1/2 w-2.5 h-3.5 rounded-full bg-gradient-to-b from-slate-300 to-slate-600 shadow-sm"></span>
-              <span class="relative block w-7 h-7 rounded-full border border-blue-950/60 shadow-[inset_-2px_-3px_6px_rgba(0,0,0,0.45),0_4px_8px_rgba(0,0,0,0.5)]"
-                    style="background: radial-gradient(circle at 32% 28%, #93C5FD 0%, #3B82F6 40%, #1D4ED8 80%, #1E3A8A 100%);">
-                <span class="absolute top-1.5 left-1.5 w-2 h-1.5 rounded-full bg-white/80 blur-[0.5px] -rotate-30"></span>
-              </span>
-            </div>
-
-            <div class="flex items-center justify-between mb-4 border-b border-dashed border-ice/35 pb-2">
-              <span class="font-mono text-2xl font-extrabold text-white">04</span>
-              <span class="font-hand text-xl text-ice font-bold">gas produksi!</span>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-2">Deploy &amp; Scale Growth</h3>
-            <p class="text-sm text-slate-200 leading-relaxed">
-              Peluncuran otomatis ke server produksi, pemantauan log real-time, serta dukungan strategi SEO &amp; marketing agar produk langsung menghasilkan.
-            </p>
-            <div class="mt-5 font-mono text-[10px] text-ice font-semibold uppercase tracking-wider">
-              #note-04 &bull; live &amp; scale ✓
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Catatan Kaki Tangan di Bawah Papan -->
-        <div class="mt-12 pt-4 border-t border-frost/10 flex flex-wrap items-center justify-between gap-3">
-          <span class="font-hand text-xl text-frost/75 -rotate-1">
-            * setiap catatan di atas melewati review sebelum lanjut ke tahap berikutnya
-          </span>
-          <span class="font-mono text-[10px] text-frost/50 tracking-widest uppercase">
-            PINBOARD REV 04
-          </span>
-        </div>
-      </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ======================================================
-       HIGHLIGHT PORTOFOLIO CAROUSEL — BG: Sapphire (Monograph)
-  ====================================================== -->
-  <section id="highlight" class="relative bg-sapphire border-b border-frost/15 py-24 overflow-hidden">
-    <!-- Glow biru muda halus -->
-    <div class="absolute -bottom-32 -left-24 w-[480px] h-[480px] rounded-full bg-ice/15 blur-[130px] pointer-events-none"></div>
+<!-- ======================================================
+      HIGHLIGHT PORTOFOLIO CAROUSEL — BG: Sapphire (Monograph)
+====================================================== -->
+<section id="highlight" class="relative bg-sapphire border-b border-frost/15 py-24 overflow-hidden">
+  <!-- Glow biru muda halus -->
+  <div class="absolute -bottom-32 -left-24 w-[480px] h-[480px] rounded-full bg-ice/15 blur-[130px] pointer-events-none"></div>
 
-    <div class="max-w-7xl mx-auto px-6 relative">
-      <!-- Header & Kontrol Carousel -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-aos="fade-up">
-        <div class="max-w-2xl">
-          <p class="font-mono text-xs tracking-[0.22em] text-frost uppercase mb-3">
-            03 / Highlight Karya Terpilih
-          </p>
-          <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
-            Bukti nyata di
-            <span id="rn-produksi" class="font-serif italic font-normal text-ice px-1">produksi</span>,
-            bukan sekadar mockup.
-          </h2>
-          <p class="text-mist mt-4 text-base max-w-xl">
-            Beberapa arsitektur dan produk inti yang kami bangun dari coretan pertama hingga berjalan stabil. Tersedia tautan demo interaktif untuk menjaga kerahasiaan kode.
-          </p>
-        </div>
-
-        <!-- Tombol Navigasi Carousel + Anotasi -->
-        <div class="flex items-center gap-4 shrink-0">
-          <span class="hidden sm:inline-block font-hand text-xl text-frost -rotate-3">geser &rarr;</span>
-          <button type="button" onclick="scrollHighlight(-1)" aria-label="Geser kiri"
-                  class="w-12 h-12 rounded-full bg-midnight/80 hover:bg-ice hover:text-abyss border border-frost/30 text-white flex items-center justify-center transition cursor-pointer">
-            <i data-lucide="arrow-left" class="w-5 h-5"></i>
-          </button>
-          <button type="button" onclick="scrollHighlight(1)" aria-label="Geser kanan"
-                  class="w-12 h-12 rounded-full bg-ice hover:bg-frost text-abyss flex items-center justify-center transition shadow-lg shadow-ice/20 cursor-pointer">
-            <i data-lucide="arrow-right" class="w-5 h-5"></i>
-          </button>
-        </div>
+  <div class="max-w-7xl mx-auto px-6 relative">
+    <!-- Header & Kontrol Carousel -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-aos="fade-up">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs tracking-[0.22em] text-frost uppercase mb-3">
+          03 / Highlight Karya Terpilih
+        </p>
+        <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
+          Bukti nyata di
+          <span id="rn-produksi" class="font-serif italic font-normal text-ice px-1">produksi</span>,
+          bukan sekadar mockup.
+        </h2>
+        <p class="text-mist mt-4 text-base max-w-xl">
+          Beberapa arsitektur dan produk inti yang kami bangun dari coretan pertama hingga berjalan stabil. Tersedia tautan demo interaktif untuk menjaga kerahasiaan kode.
+        </p>
       </div>
 
-      <!-- Track Carousel Horizontal -->
-      <div id="highlight-carousel"
-           class="flex gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-4"
-           data-aos="fade-up" data-aos-delay="120">
-
-        <!-- CARD 01: DeployIn -->
-        <article class="snap-start shrink-0 w-[88%] sm:w-[440px] lg:w-[480px] bg-abyss/90 border border-frost/20 hover:border-ice rounded-2xl overflow-hidden flex flex-col transition group">
-          <div class="relative h-56 bg-midnight overflow-hidden border-b border-frost/15">
-            <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1000&q=80"
-                 alt="DeployIn Auto-Deploy VPS"
-                 class="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition duration-500">
-            <div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/30 to-transparent"></div>
-            <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono text-[10px]">
-              <span class="px-3 py-1 rounded-full bg-abyss/90 border border-ice/40 text-ice font-semibold">CASE 01</span>
-              <span class="px-2.5 py-1 rounded bg-midnight/90 text-frost/90">DEVOPS AUTOMATION</span>
-            </div>
-            <div class="absolute bottom-4 left-5 right-5 flex items-end justify-between">
-              <span class="font-hand text-2xl text-frost leading-none -rotate-1">rilis 30 mnt &rarr; 2 mnt!</span>
-            </div>
-          </div>
-
-          <div class="p-6 flex flex-col flex-grow">
-            <h3 class="text-2xl font-extrabold text-white mb-2 group-hover:text-ice transition">
-              DeployIn &mdash; Auto-Deploy VPS
-            </h3>
-            <p class="text-sm text-mist leading-relaxed mb-5 flex-grow">
-              Platform otomasi deployment Flask langsung dari link GitHub ke VPS. Dilengkapi setup Nginx &amp; systemd otomatis, rollback satu klik, masking <code>.env</code>, dan notifikasi error real-time via Grafana Loki.
-            </p>
-            <div class="flex flex-wrap gap-2 font-mono text-[10px] text-frost/90 mb-5">
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Python</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Flask</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Nginx</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Grafana Loki</span>
-            </div>
-            <div class="pt-4 border-t border-frost/15 flex items-center justify-between">
-              <span class="font-mono text-xs text-ice font-semibold">IMPACT: 15x lebih cepat rilis</span>
-              <button onclick="openDemoPreview('DeployIn — Auto-Deploy VPS')"
-                      class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-ice transition cursor-pointer">
-                Live Demo <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 02: RAG Knowledge Assistant -->
-        <article class="snap-start shrink-0 w-[88%] sm:w-[440px] lg:w-[480px] bg-abyss/90 border border-frost/20 hover:border-ice rounded-2xl overflow-hidden flex flex-col transition group">
-          <div class="relative h-56 bg-midnight overflow-hidden border-b border-frost/15">
-            <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80"
-                 alt="Enterprise RAG Chatbot"
-                 class="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition duration-500">
-            <div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/30 to-transparent"></div>
-            <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono text-[10px]">
-              <span class="px-3 py-1 rounded-full bg-abyss/90 border border-ice/40 text-ice font-semibold">CASE 02</span>
-              <span class="px-2.5 py-1 rounded bg-midnight/90 text-frost/90">AI &amp; DATA</span>
-            </div>
-            <div class="absolute bottom-4 left-5">
-              <span class="font-hand text-2xl text-frost leading-none rotate-1">nol halusinasi + wajib sitasi</span>
-            </div>
-          </div>
-
-          <div class="p-6 flex flex-col flex-grow">
-            <h3 class="text-2xl font-extrabold text-white mb-2 group-hover:text-ice transition">
-              Enterprise RAG Knowledge Bot
-            </h3>
-            <p class="text-sm text-mist leading-relaxed mb-5 flex-grow">
-              Asisten AI internal yang menyerap dokumen PDF, hasil web scraping, hingga database SQL. Menerapkan filter hak akses berbasis peran (RBAC), ekspor laporan Google Docs, dan sitasi sumber di setiap jawaban.
-            </p>
-            <div class="flex flex-wrap gap-2 font-mono text-[10px] text-frost/90 mb-5">
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">ChromaDB</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Gemini API</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Pandas</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Flask</span>
-            </div>
-            <div class="pt-4 border-t border-frost/15 flex items-center justify-between">
-              <span class="font-mono text-xs text-ice font-semibold">IMPACT: Riset internal 5x lebih cepat</span>
-              <button onclick="openDemoPreview('Enterprise RAG Knowledge Bot')"
-                      class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-ice transition cursor-pointer">
-                Live Demo <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 03: Desktop Classroom Monitoring -->
-        <article class="snap-start shrink-0 w-[88%] sm:w-[440px] lg:w-[480px] bg-abyss/90 border border-frost/20 hover:border-ice rounded-2xl overflow-hidden flex flex-col transition group">
-          <div class="relative h-56 bg-midnight overflow-hidden border-b border-frost/15">
-            <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=80"
-                 alt="Desktop Monitoring System"
-                 class="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition duration-500">
-            <div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/30 to-transparent"></div>
-            <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono text-[10px]">
-              <span class="px-3 py-1 rounded-full bg-abyss/90 border border-ice/40 text-ice font-semibold">CASE 03</span>
-              <span class="px-2.5 py-1 rounded bg-midnight/90 text-frost/90">DESKTOP APP</span>
-            </div>
-            <div class="absolute bottom-4 left-5">
-              <span class="font-hand text-2xl text-frost leading-none -rotate-1">kendali puluhan PC serentak</span>
-            </div>
-          </div>
-
-          <div class="p-6 flex flex-col flex-grow">
-            <h3 class="text-2xl font-extrabold text-white mb-2 group-hover:text-ice transition">
-              LabMonitor &mdash; Desktop Control
-            </h3>
-            <p class="text-sm text-mist leading-relaxed mb-5 flex-grow">
-              Aplikasi desktop real-time berbasis WebSocket untuk laboratorium komputer. Mendukung kunci/buka layar klien massal, pantau kesehatan perangkat, dan peluncuran URL serentak dalam hitungan milidetik.
-            </p>
-            <div class="flex flex-wrap gap-2 font-mono text-[10px] text-frost/90 mb-5">
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Python</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">PyQt6</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">WebSocket</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Inno Setup</span>
-            </div>
-            <div class="pt-4 border-t border-frost/15 flex items-center justify-between">
-              <span class="font-mono text-xs text-ice font-semibold">IMPACT: Latensi kontrol &lt;100ms</span>
-              <button onclick="openDemoPreview('LabMonitor — Desktop Control')"
-                      class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-ice transition cursor-pointer">
-                Live Demo <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 04: Full-Stack E-Commerce -->
-        <article class="snap-start shrink-0 w-[88%] sm:w-[440px] lg:w-[480px] bg-abyss/90 border border-frost/20 hover:border-ice rounded-2xl overflow-hidden flex flex-col transition group">
-          <div class="relative h-56 bg-midnight overflow-hidden border-b border-frost/15">
-            <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=80"
-                 alt="Full-Stack E-Commerce Architecture"
-                 class="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition duration-500">
-            <div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/30 to-transparent"></div>
-            <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono text-[10px]">
-              <span class="px-3 py-1 rounded-full bg-abyss/90 border border-ice/40 text-ice font-semibold">CASE 04</span>
-              <span class="px-2.5 py-1 rounded bg-midnight/90 text-frost/90">WEB PLATFORM</span>
-            </div>
-            <div class="absolute bottom-4 left-5">
-              <span class="font-hand text-2xl text-frost leading-none rotate-1">pencarian instan + live chat</span>
-            </div>
-          </div>
-
-          <div class="p-6 flex flex-col flex-grow">
-            <h3 class="text-2xl font-extrabold text-white mb-2 group-hover:text-ice transition">
-              High-Speed E-Commerce Suite
-            </h3>
-            <p class="text-sm text-mist leading-relaxed mb-5 flex-grow">
-              Platform perdagangan multi-inventori yang menggabungkan antarmuka cepat Next.js, backend NestJS terstruktur, pencarian kilat Manticore, dan obrolan pelanggan real-time via WebSocket.
-            </p>
-            <div class="flex flex-wrap gap-2 font-mono text-[10px] text-frost/90 mb-5">
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Next.js</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">NestJS</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Manticore</span>
-              <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">PostgreSQL</span>
-            </div>
-            <div class="pt-4 border-t border-frost/15 flex items-center justify-between">
-              <span class="font-mono text-xs text-ice font-semibold">IMPACT: Search query &lt;50ms</span>
-              <button onclick="openDemoPreview('High-Speed E-Commerce Suite')"
-                      class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-ice transition cursor-pointer">
-                Live Demo <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-        </article>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ======================================================
-       LAYANAN PER KATEGORI — BG: Cobalt + Blueprint Dots
-  ====================================================== -->
-  <section id="layanan" class="relative bg-cobalt border-b border-frost/15 py-24 overflow-hidden"
-           style="background-image: radial-gradient(rgba(125,211,252,0.12) 1px, transparent 1px); background-size: 28px 28px;">
-    <div class="absolute top-12 right-0 w-[440px] h-[440px] rounded-full bg-ice/10 blur-[120px] pointer-events-none"></div>
-
-    <div class="max-w-7xl mx-auto px-6 relative">
-      <!-- Header Monograph -->
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12" data-aos="fade-up">
-        <div class="max-w-2xl">
-          <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-3">
-            02 / Kategori Layanan &amp; Eksekusi
-          </p>
-          <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
-            Bukan sekadar vendor tunggal.
-            <span class="font-serif italic font-normal text-frost">Satu partner</span>
-            untuk bangun, jual, dan kuasai pasar.
-          </h2>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <span class="font-hand text-2xl text-frost -rotate-2 inline-block">
-            pilih jalurnya &darr;
-          </span>
-        </div>
-      </div>
-
-      <!-- Tab Switcher Kategori Layanan -->
-      <div class="flex flex-wrap gap-3 mb-10 border-b border-frost/15 pb-6" data-aos="fade-up" data-aos-delay="100">
-        <button type="button" onclick="switchServiceTab('dev')" id="svc-tab-dev"
-                class="svc-tab-btn inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-bold bg-ice text-abyss shadow-lg shadow-ice/20 transition cursor-pointer">
-          <i data-lucide="code-2" class="w-4 h-4"></i>
-          <span>01. Development</span>
+      <!-- Tombol Navigasi Carousel + Anotasi -->
+      <div class="flex items-center gap-4 shrink-0">
+        <span class="hidden sm:inline-block font-hand text-xl text-frost -rotate-3">geser &rarr;</span>
+        <button type="button" onclick="scrollHighlight(-1)" aria-label="Geser kiri"
+                class="w-12 h-12 rounded-full bg-midnight/80 hover:bg-ice hover:text-abyss border border-frost/30 text-white flex items-center justify-center transition cursor-pointer">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </button>
-
-        <button type="button" onclick="switchServiceTab('marketing')" id="svc-tab-marketing"
-                class="svc-tab-btn inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-bold bg-midnight/80 border border-frost/20 text-mist hover:border-ice hover:text-white transition cursor-pointer">
-          <i data-lucide="trending-up" class="w-4 h-4"></i>
-          <span>02. Marketing &amp; Growth</span>
-        </button>
-
-        <button type="button" onclick="switchServiceTab('apps')" id="svc-tab-apps"
-                class="svc-tab-btn inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-bold bg-midnight/80 border border-frost/20 text-mist hover:border-ice hover:text-white transition cursor-pointer">
-          <i data-lucide="package-check" class="w-4 h-4"></i>
-          <span>03. Jual Aplikasi Siap Pakai</span>
+        <button type="button" onclick="scrollHighlight(1)" aria-label="Geser kanan"
+                class="w-12 h-12 rounded-full bg-ice hover:bg-frost text-abyss flex items-center justify-center transition shadow-lg shadow-ice/20 cursor-pointer">
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
         </button>
       </div>
-
-      <!-- ======================================================
-           PANEL 1: DEVELOPMENT
-      ====================================================== -->
-      <div id="svc-panel-dev" class="svc-panel grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" data-aos="fade-up" data-aos-delay="150">
-        <!-- Daftar Sub-Layanan Development -->
-        <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- Web & SaaS -->
-          <div class="group bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition relative overflow-hidden">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center group-hover:bg-ice group-hover:text-abyss transition">
-                <i data-lucide="globe" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">DEV-01</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">Web App &amp; Sistem Custom</h3>
-            <p class="text-sm text-mist leading-relaxed mb-4">
-              Dashboard operasional, ERP, e-commerce skala besar, hingga SaaS multi-tenant dengan arsitektur bersih yang siap menampung ribuan transaksi.
-            </p>
-          </div>
-
-          <!-- Android & Mobile -->
-          <div class="group bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition relative overflow-hidden">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center group-hover:bg-ice group-hover:text-abyss transition">
-                <i data-lucide="smartphone" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">DEV-02</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">Aplikasi Android &amp; Mobile</h3>
-            <p class="text-sm text-mist leading-relaxed mb-4">
-              Aplikasi lapangan real-time, absensi GPS, POS mobile, hingga platform pelanggan dengan notifikasi instan dan performa ringan di berbagai perangkat.
-            </p>
-          </div>
-
-          <!-- Desktop App -->
-          <div class="group bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition relative overflow-hidden">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center group-hover:bg-ice group-hover:text-abyss transition">
-                <i data-lucide="monitor" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">DEV-03</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">Aplikasi Desktop &amp; Monitoring</h3>
-            <p class="text-sm text-mist leading-relaxed mb-4">
-              Software lokal berperforma tinggi untuk kontrol laboratorium komputer, kasir offline-first, hingga monitoring perangkat real-time via WebSocket.
-            </p>
-          </div>
-
-          <!-- AI Automation & DevOps -->
-          <div class="group bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition relative overflow-hidden">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center group-hover:bg-ice group-hover:text-abyss transition">
-                <i data-lucide="sparkles" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">DEV-04</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">AI Automation, RAG &amp; DevOps</h3>
-            <p class="text-sm text-mist leading-relaxed mb-4">
-              Chatbot AI berbasis dokumen internal dengan kontrol akses peran (RBAC), otomasi pipeline CI/CD, Docker, dan deployment VPS tanpa downtime.
-            </p>
-          </div>
-        </div>
-
-        <!-- Sketsa Wireframe Mini Kanan (Development) -->
-        <div class="lg:col-span-4 bg-abyss/90 border border-frost/25 rounded-2xl p-6 relative">
-          <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-frost/60 mb-4 border-b border-frost/10 pb-2.5">
-            <span>SKETCH / DEV WIREFRAME</span>
-            <span class="text-ice">HAND-DRAWN</span>
-          </div>
-          <svg viewBox="0 0 280 210" class="w-full h-auto" fill="none">
-            <!-- Bingkai jendela browser kasar -->
-            <path d="M14 18 C80 14, 200 16, 266 20 C268 78, 266 150, 264 192 C192 196, 86 194, 16 190 C12 132, 12 72, 14 18 Z"
-                  stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round"/>
-            <line x1="14" y1="42" x2="266" y2="40" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 3"/>
-            <circle cx="28" cy="30" r="3" stroke="#38BDF8" stroke-width="1.5"/>
-            <circle cx="40" cy="30" r="3" stroke="#7DD3FC" stroke-width="1.5"/>
-            <circle cx="52" cy="30" r="3" stroke="#7DD3FC" stroke-width="1.5"/>
-            <!-- Sidebar kasar -->
-            <rect x="24" y="54" width="52" height="122" rx="4" stroke="#7DD3FC" stroke-width="1.3" stroke-dasharray="5 3"/>
-            <line x1="32" y1="70" x2="66" y2="70" stroke="#38BDF8" stroke-width="2"/>
-            <line x1="32" y1="86" x2="60" y2="86" stroke="#7DD3FC" stroke-width="1.5"/>
-            <line x1="32" y1="102" x2="64" y2="102" stroke="#7DD3FC" stroke-width="1.5"/>
-            <!-- Grafik & blok konten kasar -->
-            <path d="M90 56 H252 V102 H90 Z" stroke="#38BDF8" stroke-width="1.5" fill="rgba(56,189,248,0.08)"/>
-            <path d="M98 92 L126 76 L154 84 L188 64 L224 72 L244 60" stroke="#7DD3FC" stroke-width="2" class="flow-dash"/>
-            <rect x="90" y="114" width="76" height="62" rx="4" stroke="#7DD3FC" stroke-width="1.4"/>
-            <rect x="176" y="114" width="76" height="62" rx="4" stroke="#7DD3FC" stroke-width="1.4"/>
-            <text x="128" y="148" text-anchor="middle" fill="#7DD3FC" font-family="Caveat, cursive" font-size="16">API Fast</text>
-            <text x="214" y="148" text-anchor="middle" fill="#38BDF8" font-family="Caveat, cursive" font-size="16">Zero Bug</text>
-          </svg>
-          <p class="font-hand text-xl text-frost mt-4 leading-snug">
-            "Arsitektur jelek bikin bisnis mandek. Kami bangun fondasi yang siap digas sejak hari pertama."
-          </p>
-          <button onclick="openConsultAlert()"
-                  class="mt-5 w-full bg-ice/15 hover:bg-ice hover:text-abyss border border-ice/40 text-ice font-bold text-sm py-3 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-            Diskusikan Proyek Dev <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- ======================================================
-           PANEL 2: MARKETING & GROWTH
-      ====================================================== -->
-      <div id="svc-panel-marketing" class="svc-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
-                <i data-lucide="search" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">MKT-01</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">SEO Teknis &amp; Konten Otoritas</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Optimasi kecepatan Core Web Vitals, arsitektur schema, riset kata kunci *high-intent*, dan produksi artikel teknis yang konsisten membawa trafik organik.
-            </p>
-          </div>
-
-          <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
-                <i data-lucide="megaphone" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">MKT-02</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">Performance Ads &amp; Funnel</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Eksekusi kampanye Meta Ads &amp; Google Ads berbasis data konversi nyata, lengkap dengan landing page berkecepatan tinggi untuk memaksimalkan ROI.
-            </p>
-          </div>
-
-          <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
-                <i data-lucide="pen-tool" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">MKT-03</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">Brand Positioning &amp; Copywriting</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Merumuskan pesan produk yang tajam, berbeda dari kompetitor, dan langsung mendorong calon klien mengambil keputusan.
-            </p>
-          </div>
-
-          <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
-                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">MKT-04</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">Analytics &amp; Conversion Audit</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Pelacakan perilaku pengguna secara presisi untuk menutup kebocoran funnel dan melipatgandakan rasio closing dari trafik yang sudah ada.
-            </p>
-          </div>
-        </div>
-
-        <div class="lg:col-span-4 bg-abyss/90 border border-frost/25 rounded-2xl p-6">
-          <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-frost/60 mb-4 border-b border-frost/10 pb-2.5">
-            <span>SKETCH / GROWTH FUNNEL</span>
-            <span class="text-ice">ROI FOCUSED</span>
-          </div>
-          <svg viewBox="0 0 280 200" class="w-full h-auto" fill="none">
-            <path d="M24 24 L256 26 L214 78 L66 76 Z" stroke="#7DD3FC" stroke-width="1.8" fill="rgba(125,211,252,0.08)"/>
-            <text x="140" y="56" text-anchor="middle" fill="#F8FAFC" font-family="Caveat, cursive" font-size="19">Traffic &amp; SEO</text>
-            <path d="M72 88 L208 90 L182 134 L98 132 Z" stroke="#38BDF8" stroke-width="1.8" fill="rgba(56,189,248,0.12)"/>
-            <text x="140" y="116" text-anchor="middle" fill="#FFFFFF" font-family="Caveat, cursive" font-size="18">Qualified Leads</text>
-            <path d="M104 144 L176 144 L162 182 L118 182 Z" stroke="#38BDF8" stroke-width="2" fill="rgba(56,189,248,0.22)"/>
-            <text x="140" y="168" text-anchor="middle" fill="#7DD3FC" font-family="Caveat, cursive" font-size="17">Closing!</text>
-          </svg>
-          <p class="font-hand text-xl text-frost mt-4 leading-snug">
-            "Produk hebat tanpa distribusi hanya akan diam di server. Kami bantu menangkan perhatian pasar."
-          </p>
-          <button onclick="openConsultAlert()"
-                  class="mt-5 w-full bg-ice/15 hover:bg-ice hover:text-abyss border border-ice/40 text-ice font-bold text-sm py-3 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-            Konsultasi Strategi Growth <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- ======================================================
-           PANEL 3: JUAL APLIKASI SIAP PAKAI
-      ====================================================== -->
-      <div id="svc-panel-apps" class="svc-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
-                <i data-lucide="rocket" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">APP-01</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">DeployIn &mdash; Auto-Deploy VPS</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Platform otomasi deployment repo ke VPS lengkap dengan konfigurasi Nginx, systemd, rollback instan, dan masking `.env` otomatis.
-            </p>
-          </div>
-
-          <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
-                <i data-lucide="bot" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">APP-02</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">RAG Knowledge Bot Enterprise</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Asisten AI internal siap pakai yang membaca PDF, dokumen, dan database SQL Anda dengan sitasi sumber wajib dan filter hak akses.
-            </p>
-          </div>
-
-          <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
-                <i data-lucide="monitor-check" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">APP-03</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">LabMonitor &mdash; Kontrol PC</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Aplikasi desktop untuk sekolah &amp; kampus: kunci/buka PC klien massal, pantau kesehatan perangkat, dan distribusi URL serentak real-time.
-            </p>
-          </div>
-
-          <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
-            <div class="flex items-start justify-between mb-4">
-              <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
-                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
-              </div>
-              <span class="font-mono text-[11px] text-frost/60">APP-04</span>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">Lisensi E-Commerce &amp; White-Label</h3>
-            <p class="text-sm text-mist leading-relaxed">
-              Paket aplikasi toko online &amp; manajemen properti siap branding ulang (white-label), hemat waktu pengembangan hingga berbulan-bulan.
-            </p>
-          </div>
-        </div>
-
-        <div class="lg:col-span-4 bg-abyss/90 border border-frost/25 rounded-2xl p-6">
-          <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-frost/60 mb-4 border-b border-frost/10 pb-2.5">
-            <span>SKETCH / READY TO SHIP</span>
-            <span class="text-ice">LIVE DEMO</span>
-          </div>
-          <svg viewBox="0 0 280 190" class="w-full h-auto" fill="none">
-            <!-- Kotak paket isometrik kasar -->
-            <path d="M140 24 L218 62 L140 100 L62 62 Z" stroke="#38BDF8" stroke-width="2" fill="rgba(56,189,248,0.12)"/>
-            <path d="M62 62 V132 L140 170 V100" stroke="#7DD3FC" stroke-width="1.8"/>
-            <path d="M218 62 V132 L140 170" stroke="#7DD3FC" stroke-width="1.8"/>
-            <path d="M102 42 L180 80" stroke="#7DD3FC" stroke-width="1.5" stroke-dasharray="4 3"/>
-            <text x="140" y="68" text-anchor="middle" fill="#FFFFFF" font-family="Caveat, cursive" font-size="18">Siap Pakai</text>
-            <text x="140" y="186" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="9">INSTALL &rarr; REBRAND &rarr; JALAN</text>
-          </svg>
-          <p class="font-hand text-xl text-frost mt-4 leading-snug">
-            "Tidak perlu mulai dari nol jika solusi terujinya sudah siap langsung dijalankan minggu ini."
-          </p>
-          <button onclick="openConsultAlert()"
-                  class="mt-5 w-full bg-ice/15 hover:bg-ice hover:text-abyss border border-ice/40 text-ice font-bold text-sm py-3 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-            Minta Akses Live Demo <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
     </div>
-  </section>
 
-  <!-- ======================================================
-       KEPERCAYAAN, TESTIMONI & KLIEN — BG: Cobalt + Subtle Grid
-  ====================================================== -->
-  <section id="testimoni" class="relative bg-cobalt border-b border-frost/15 py-24 overflow-hidden monograph-grid">
-    <div class="absolute top-0 right-1/4 w-[420px] h-[420px] rounded-full bg-ice/10 blur-[120px] pointer-events-none"></div>
+    <!-- Track Carousel Horizontal -->
+    <div id="highlight-carousel"
+          class="flex gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-4"
+          data-aos="fade-up" data-aos-delay="120">
 
-    <div class="max-w-7xl mx-auto px-6 relative">
-      <!-- Header Section -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-aos="fade-up">
-        <div class="max-w-2xl">
-          <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-3">
-            05 / Kepercayaan &amp; Suara Klien
-          </p>
-          <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
-            Kepercayaan tidak diminta&mdash;ia
-            <span id="rn-dibuktikan" class="font-serif italic font-normal text-frost px-1">dibuktikan.</span>
-          </h2>
-        </div>
-
-        <!-- Tombol Navigasi Testimoni -->
-        <div class="flex items-center gap-3 shrink-0">
-          <button type="button" onclick="moveTestimonial(-1)" aria-label="Testimoni sebelumnya"
-                  class="w-12 h-12 rounded-full bg-midnight/90 hover:bg-ice hover:text-abyss border border-frost/30 text-white flex items-center justify-center transition cursor-pointer">
-            <i data-lucide="chevron-left" class="w-5 h-5"></i>
-          </button>
-          <button type="button" onclick="moveTestimonial(1)" aria-label="Testimoni berikutnya"
-                  class="w-12 h-12 rounded-full bg-ice hover:bg-frost text-abyss flex items-center justify-center transition shadow-lg shadow-ice/20 cursor-pointer">
-            <i data-lucide="chevron-right" class="w-5 h-5"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Slider Testimoni -->
-      <div class="relative bg-midnight/95 border border-frost/25 rounded-3xl p-8 md:p-14 shadow-2xl overflow-hidden" data-aos="fade-up" data-aos-delay="100">
-        <!-- Tanda kutip raksasa bergaya monograph -->
-        <span class="font-serif italic text-[140px] leading-none text-ice/15 absolute -top-4 left-6 select-none pointer-events-none">&ldquo;</span>
-
-        <div id="testimonial-track" class="relative min-h-[210px] flex items-center">
-          <!-- Slide 1 -->
-          <div class="testimonial-slide w-full transition-opacity duration-500">
-            <p class="font-serif italic text-2xl md:text-4xl text-white leading-snug mb-8 max-w-4xl">
-              &ldquo;Tim NusaByte tidak cuma jago ngoding. Saat sistem deployment kami berantakan dan bikin rilis tersendat tiap minggu, mereka datang bawa sketsa solusi nyata. Sekarang deploy cukup satu klik.&rdquo;
-            </p>
-            <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-frost/15">
-              <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full bg-sapphire border border-ice/40 flex items-center justify-center font-mono font-bold text-ice">
-                  RA
-                </div>
-                <div>
-                  <div class="font-bold text-white text-base">Raka Aditya</div>
-                  <div class="font-mono text-xs text-frost/80">CTO &mdash; Mandala Logistik</div>
-                </div>
-              </div>
-              <span class="font-hand text-2xl text-ice -rotate-2">waktu rilis turun drastis!</span>
-            </div>
+      <!-- CARD 01: DeployIn -->
+      <article class="snap-start shrink-0 w-[88%] sm:w-[440px] lg:w-[480px] bg-abyss/90 border border-frost/20 hover:border-ice rounded-2xl overflow-hidden flex flex-col transition group">
+        <div class="relative h-56 bg-midnight overflow-hidden border-b border-frost/15">
+          <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1000&q=80"
+                alt="DeployIn Auto-Deploy VPS"
+                class="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition duration-500">
+          <div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/30 to-transparent"></div>
+          <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono text-[10px]">
+            <span class="px-3 py-1 rounded-full bg-abyss/90 border border-ice/40 text-ice font-semibold">CASE 01</span>
+            <span class="px-2.5 py-1 rounded bg-midnight/90 text-frost/90">DEVOPS AUTOMATION</span>
           </div>
-
-          <!-- Slide 2 -->
-          <div class="testimonial-slide hidden w-full transition-opacity duration-500">
-            <p class="font-serif italic text-2xl md:text-4xl text-white leading-snug mb-8 max-w-4xl">
-              &ldquo;Chatbot RAG yang mereka bangun akhirnya bikin tim operasional berhenti bongkar ratusan PDF manual. Yang paling kami suka: setiap jawaban ada sitasi sumbernya dan hak aksesnya ketat.&rdquo;
-            </p>
-            <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-frost/15">
-              <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full bg-sapphire border border-ice/40 flex items-center justify-center font-mono font-bold text-ice">
-                  NP
-                </div>
-                <div>
-                  <div class="font-bold text-white text-base">Nadia Pramesti</div>
-                  <div class="font-mono text-xs text-frost/80">VP Operations &mdash; Karsa Energi</div>
-                </div>
-              </div>
-              <span class="font-hand text-2xl text-ice rotate-1">nol halusinasi, data aman</span>
-            </div>
-          </div>
-
-          <!-- Slide 3 -->
-          <div class="testimonial-slide hidden w-full transition-opacity duration-500">
-            <p class="font-serif italic text-2xl md:text-4xl text-white leading-snug mb-8 max-w-4xl">
-              &ldquo;Dari pembangunan platform web sampai strategi SEO teknisnya ditangani serius. Bukan janji manis di awal, progresnya transparan dan hasil trafiknya benar-benar terasa ke leads.&rdquo;
-            </p>
-            <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-frost/15">
-              <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full bg-sapphire border border-ice/40 flex items-center justify-center font-mono font-bold text-ice">
-                  BS
-                </div>
-                <div>
-                  <div class="font-bold text-white text-base">Bagas Santoso</div>
-                  <div class="font-mono text-xs text-frost/80">Founder &mdash; Artha Properti</div>
-                </div>
-              </div>
-              <span class="font-hand text-2xl text-ice -rotate-1">leads organik naik konsisten</span>
-            </div>
+          <div class="absolute bottom-4 left-5 right-5 flex items-end justify-between">
+            <span class="font-hand text-2xl text-frost leading-none -rotate-1">rilis 30 mnt &rarr; 2 mnt!</span>
           </div>
         </div>
 
-        <!-- Indikator Titik Carousel -->
-        <div class="flex items-center gap-2.5 mt-8">
-          <button type="button" onclick="goToTestimonial(0)" class="t-dot w-8 h-2 rounded-full bg-ice transition-all cursor-pointer" aria-label="Slide 1"></button>
-          <button type="button" onclick="goToTestimonial(1)" class="t-dot w-2.5 h-2 rounded-full bg-frost/30 hover:bg-frost/60 transition-all cursor-pointer" aria-label="Slide 2"></button>
-          <button type="button" onclick="goToTestimonial(2)" class="t-dot w-2.5 h-2 rounded-full bg-frost/30 hover:bg-frost/60 transition-all cursor-pointer" aria-label="Slide 3"></button>
-        </div>
-      </div>
-
-      <!-- Divider & Marquee: Dipercaya Oleh Pemimpin Industri -->
-      <div class="mt-16 pt-12 border-t border-frost/15" data-aos="fade-up" data-aos-delay="150">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
-          <p class="font-mono text-xs tracking-[0.22em] text-frost/80 uppercase">
-            // Dipercaya Oleh Pemimpin Industri
-          </p>
-          <p class="font-hand text-xl text-ice">→ dari startup ambisius hingga korporasi</p>
-        </div>
-
-        <div class="relative overflow-hidden">
-          <!-- Fade kiri/kanan menyatu dengan bg-cobalt -->
-          <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-cobalt to-transparent z-10 pointer-events-none"></div>
-          <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-cobalt to-transparent z-10 pointer-events-none"></div>
-
-          <div class="animate-marquee gap-6 items-center">
-            <!-- Grup 1 -->
-            <div class="flex items-center gap-6">
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="hexagon" class="w-5 h-5 text-ice"></i> Mandala Logistik
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="layers" class="w-5 h-5 text-ice"></i> Artha Properti
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="zap" class="w-5 h-5 text-ice"></i> Karsa Energi
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="globe-2" class="w-5 h-5 text-ice"></i> Nusantara Edu
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="shield" class="w-5 h-5 text-ice"></i> Sentra Medika
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="cpu" class="w-5 h-5 text-ice"></i> Vertex Retail
-              </div>
-            </div>
-            <!-- Duplikat Grup 2 -->
-            <div class="flex items-center gap-6" aria-hidden="true">
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="hexagon" class="w-5 h-5 text-ice"></i> Mandala Logistik
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="layers" class="w-5 h-5 text-ice"></i> Artha Properti
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="zap" class="w-5 h-5 text-ice"></i> Karsa Energi
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="globe-2" class="w-5 h-5 text-ice"></i> Nusantara Edu
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="shield" class="w-5 h-5 text-ice"></i> Sentra Medika
-              </div>
-              <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
-                <i data-lucide="cpu" class="w-5 h-5 text-ice"></i> Vertex Retail
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ======================================================
-       ARTIKEL MONOGRAPH (SEO) — BG: Abyss
-  ====================================================== -->
-  <section id="artikel" class="relative bg-abyss border-b border-frost/15 py-24 overflow-hidden">
-    <div class="max-w-7xl mx-auto px-6">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-aos="fade-up">
-        <div class="max-w-2xl">
-          <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-3">
-            06 / Monograph &amp; Catatan Teknis
-          </p>
-          <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
-            Berpikir terbuka lewat
-          </h2>
-          <span class="text-4xl md:text-5xl font-serif italic font-normal text-frost">tulisan &amp; riset.</span>
-          <p class="text-mist mt-3 text-base">
-            Dokumentasi arsitektur, bedah kasus nyata, dan strategi digital yang juga mendorong otoritas SEO jangka panjang.
-          </p>
-        </div>
-        <button onclick="openConsultAlert()"
-                class="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-ice hover:text-white border border-ice/40 px-5 py-3 rounded-full transition cursor-pointer">
-          Arsip Lengkap <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
-        <!-- Artikel 1 -->
-        <article class="group bg-midnight/85 border border-frost/20 hover:border-ice rounded-2xl p-6 flex flex-col transition" data-aos="fade-up" data-aos-delay="50">
-          <div class="flex items-center justify-between font-mono text-[10px] text-frost/70 mb-5 pb-3 border-b border-frost/10">
-            <span>ISSUE #14 &bull; AI &amp; RAG</span>
-            <span>6 MNT BACA</span>
-          </div>
-          <h3 class="text-xl font-bold text-white group-hover:text-ice transition leading-snug mb-3">
-            Arsitektur RAG Aman: Mengapa Sitasi &amp; RBAC Wajib untuk Chatbot Perusahaan
+        <div class="p-6 flex flex-col flex-grow">
+          <h3 class="text-2xl font-extrabold text-white mb-2 group-hover:text-ice transition">
+            DeployIn &mdash; Auto-Deploy VPS
           </h3>
-          <p class="text-sm text-mist leading-relaxed mb-6 flex-grow">
-            Membedah tiga lapisan perlindungan data sebelum dokumen internal masuk ke vector database dan diproses oleh LLM.
+          <p class="text-sm text-mist leading-relaxed mb-5 flex-grow">
+            Platform otomasi deployment Flask langsung dari link GitHub ke VPS. Dilengkapi setup Nginx &amp; systemd otomatis, rollback satu klik, masking <code>.env</code>, dan notifikasi error real-time via Grafana Loki.
           </p>
-          <div class="flex items-center justify-between text-xs font-mono text-ice">
-            <span>20 DES 2026</span>
-            <span class="inline-flex items-center gap-1 group-hover:gap-2 transition-all">
-              Baca <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
+          <div class="flex flex-wrap gap-2 font-mono text-[10px] text-frost/90 mb-5">
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Python</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Flask</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Nginx</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Grafana Loki</span>
           </div>
-        </article>
+          <div class="pt-4 border-t border-frost/15 flex items-center justify-between">
+            <span class="font-mono text-xs text-ice font-semibold">IMPACT: 15x lebih cepat rilis</span>
+            <button onclick="openDemoPreview('DeployIn — Auto-Deploy VPS')"
+                    class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-ice transition cursor-pointer">
+              Live Demo <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </article>
 
-        <!-- Artikel 2 -->
-        <article class="group bg-midnight/85 border border-frost/20 hover:border-ice rounded-2xl p-6 flex flex-col transition" data-aos="fade-up" data-aos-delay="120">
-          <div class="flex items-center justify-between font-mono text-[10px] text-frost/70 mb-5 pb-3 border-b border-frost/10">
-            <span>ISSUE #13 &bull; DEVOPS</span>
-            <span>5 MNT BACA</span>
+      <!-- CARD 02: RAG Knowledge Assistant -->
+      <article class="snap-start shrink-0 w-[88%] sm:w-[440px] lg:w-[480px] bg-abyss/90 border border-frost/20 hover:border-ice rounded-2xl overflow-hidden flex flex-col transition group">
+        <div class="relative h-56 bg-midnight overflow-hidden border-b border-frost/15">
+          <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80"
+                alt="Enterprise RAG Chatbot"
+                class="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition duration-500">
+          <div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/30 to-transparent"></div>
+          <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono text-[10px]">
+            <span class="px-3 py-1 rounded-full bg-abyss/90 border border-ice/40 text-ice font-semibold">CASE 02</span>
+            <span class="px-2.5 py-1 rounded bg-midnight/90 text-frost/90">AI &amp; DATA</span>
           </div>
-          <h3 class="text-xl font-bold text-white group-hover:text-ice transition leading-snug mb-3">
-            Memangkas Waktu Deploy VPS dari 30 Menit Jadi 2 Menit Tanpa Drama
-          </h3>
-          <p class="text-sm text-mist leading-relaxed mb-6 flex-grow">
-            Strategi otomasi Nginx reverse proxy, layanan systemd, masking secret `.env`, dan pemantauan log real-time.
-          </p>
-          <div class="flex items-center justify-between text-xs font-mono text-ice">
-            <span>12 DES 2026</span>
-            <span class="inline-flex items-center gap-1 group-hover:gap-2 transition-all">
-              Baca <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
+          <div class="absolute bottom-4 left-5">
+            <span class="font-hand text-2xl text-frost leading-none rotate-1">nol halusinasi + wajib sitasi</span>
           </div>
-        </article>
+        </div>
 
-        <!-- Artikel 3 -->
-        <article class="group bg-midnight/85 border border-frost/20 hover:border-ice rounded-2xl p-6 flex flex-col transition" data-aos="fade-up" data-aos-delay="190">
-          <div class="flex items-center justify-between font-mono text-[10px] text-frost/70 mb-5 pb-3 border-b border-frost/10">
-            <span>ISSUE #12 &bull; SEO &amp; GROWTH</span>
-            <span>4 MNT BACA</span>
-          </div>
-          <h3 class="text-xl font-bold text-white group-hover:text-ice transition leading-snug mb-3">
-            Kenapa Software House Wajib Menulis Studi Kasus Teknis untuk Menarik Klien B2B
+        <div class="p-6 flex flex-col flex-grow">
+          <h3 class="text-2xl font-extrabold text-white mb-2 group-hover:text-ice transition">
+            Enterprise RAG Knowledge Bot
           </h3>
-          <p class="text-sm text-mist leading-relaxed mb-6 flex-grow">
-            Cara mengubah dokumentasi proyek harian menjadi aset long-tail keyword yang membangun otoritas dan mendatangkan leads.
+          <p class="text-sm text-mist leading-relaxed mb-5 flex-grow">
+            Asisten AI internal yang menyerap dokumen PDF, hasil web scraping, hingga database SQL. Menerapkan filter hak akses berbasis peran (RBAC), ekspor laporan Google Docs, dan sitasi sumber di setiap jawaban.
           </p>
-          <div class="flex items-center justify-between text-xs font-mono text-ice">
-            <span>04 DES 2026</span>
-            <span class="inline-flex items-center gap-1 group-hover:gap-2 transition-all">
-              Baca <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
+          <div class="flex flex-wrap gap-2 font-mono text-[10px] text-frost/90 mb-5">
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">ChromaDB</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Gemini API</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Pandas</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Flask</span>
           </div>
-        </article>
+          <div class="pt-4 border-t border-frost/15 flex items-center justify-between">
+            <span class="font-mono text-xs text-ice font-semibold">IMPACT: Riset internal 5x lebih cepat</span>
+            <button onclick="openDemoPreview('Enterprise RAG Knowledge Bot')"
+                    class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-ice transition cursor-pointer">
+              Live Demo <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- CARD 03: Desktop Classroom Monitoring -->
+      <article class="snap-start shrink-0 w-[88%] sm:w-[440px] lg:w-[480px] bg-abyss/90 border border-frost/20 hover:border-ice rounded-2xl overflow-hidden flex flex-col transition group">
+        <div class="relative h-56 bg-midnight overflow-hidden border-b border-frost/15">
+          <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=80"
+                alt="Desktop Monitoring System"
+                class="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition duration-500">
+          <div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/30 to-transparent"></div>
+          <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono text-[10px]">
+            <span class="px-3 py-1 rounded-full bg-abyss/90 border border-ice/40 text-ice font-semibold">CASE 03</span>
+            <span class="px-2.5 py-1 rounded bg-midnight/90 text-frost/90">DESKTOP APP</span>
+          </div>
+          <div class="absolute bottom-4 left-5">
+            <span class="font-hand text-2xl text-frost leading-none -rotate-1">kendali puluhan PC serentak</span>
+          </div>
+        </div>
+
+        <div class="p-6 flex flex-col flex-grow">
+          <h3 class="text-2xl font-extrabold text-white mb-2 group-hover:text-ice transition">
+            LabMonitor &mdash; Desktop Control
+          </h3>
+          <p class="text-sm text-mist leading-relaxed mb-5 flex-grow">
+            Aplikasi desktop real-time berbasis WebSocket untuk laboratorium komputer. Mendukung kunci/buka layar klien massal, pantau kesehatan perangkat, dan peluncuran URL serentak dalam hitungan milidetik.
+          </p>
+          <div class="flex flex-wrap gap-2 font-mono text-[10px] text-frost/90 mb-5">
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Python</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">PyQt6</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">WebSocket</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Inno Setup</span>
+          </div>
+          <div class="pt-4 border-t border-frost/15 flex items-center justify-between">
+            <span class="font-mono text-xs text-ice font-semibold">IMPACT: Latensi kontrol &lt;100ms</span>
+            <button onclick="openDemoPreview('LabMonitor — Desktop Control')"
+                    class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-ice transition cursor-pointer">
+              Live Demo <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- CARD 04: Full-Stack E-Commerce -->
+      <article class="snap-start shrink-0 w-[88%] sm:w-[440px] lg:w-[480px] bg-abyss/90 border border-frost/20 hover:border-ice rounded-2xl overflow-hidden flex flex-col transition group">
+        <div class="relative h-56 bg-midnight overflow-hidden border-b border-frost/15">
+          <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=80"
+                alt="Full-Stack E-Commerce Architecture"
+                class="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition duration-500">
+          <div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/30 to-transparent"></div>
+          <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono text-[10px]">
+            <span class="px-3 py-1 rounded-full bg-abyss/90 border border-ice/40 text-ice font-semibold">CASE 04</span>
+            <span class="px-2.5 py-1 rounded bg-midnight/90 text-frost/90">WEB PLATFORM</span>
+          </div>
+          <div class="absolute bottom-4 left-5">
+            <span class="font-hand text-2xl text-frost leading-none rotate-1">pencarian instan + live chat</span>
+          </div>
+        </div>
+
+        <div class="p-6 flex flex-col flex-grow">
+          <h3 class="text-2xl font-extrabold text-white mb-2 group-hover:text-ice transition">
+            High-Speed E-Commerce Suite
+          </h3>
+          <p class="text-sm text-mist leading-relaxed mb-5 flex-grow">
+            Platform perdagangan multi-inventori yang menggabungkan antarmuka cepat Next.js, backend NestJS terstruktur, pencarian kilat Manticore, dan obrolan pelanggan real-time via WebSocket.
+          </p>
+          <div class="flex flex-wrap gap-2 font-mono text-[10px] text-frost/90 mb-5">
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Next.js</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">NestJS</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">Manticore</span>
+            <span class="px-2.5 py-1 rounded bg-cobalt border border-frost/15">PostgreSQL</span>
+          </div>
+          <div class="pt-4 border-t border-frost/15 flex items-center justify-between">
+            <span class="font-mono text-xs text-ice font-semibold">IMPACT: Search query &lt;50ms</span>
+            <button onclick="openDemoPreview('High-Speed E-Commerce Suite')"
+                    class="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-ice transition cursor-pointer">
+              Live Demo <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+      LAYANAN PER KATEGORI — BG: Cobalt + Blueprint Dots
+====================================================== -->
+<section id="layanan" class="relative bg-cobalt border-b border-frost/15 py-24 overflow-hidden"
+          style="background-image: radial-gradient(rgba(125,211,252,0.12) 1px, transparent 1px); background-size: 28px 28px;">
+  <div class="absolute top-12 right-0 w-[440px] h-[440px] rounded-full bg-ice/10 blur-[120px] pointer-events-none"></div>
+
+  <div class="max-w-7xl mx-auto px-6 relative">
+    <!-- Header Monograph -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12" data-aos="fade-up">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-3">
+          02 / Kategori Layanan &amp; Eksekusi
+        </p>
+        <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
+          Bukan sekadar vendor tunggal.
+          <span class="font-serif italic font-normal text-frost">Satu partner</span>
+          untuk bangun, jual, dan kuasai pasar.
+        </h2>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span class="font-hand text-2xl text-frost -rotate-2 inline-block">
+          pilih jalurnya &darr;
+        </span>
       </div>
     </div>
-  </section>
 
-  <!-- ======================================================
-       CTA PENUTUP & FOOTER — BG: Sapphire -> Abyss
-  ====================================================== -->
-  <section class="relative bg-sapphire border-b border-frost/15 py-20 overflow-hidden">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.18),transparent_60%)] pointer-events-none"></div>
-    <div class="max-w-5xl mx-auto px-6 text-center relative" data-aos="zoom-in">
-      <p class="font-hand text-3xl text-frost mb-3 -rotate-1 inline-block">
-        punya tantangan teknis atau ide besar?
-      </p>
-      <h2 class="text-4xl md:text-6xl font-extrabold text-white leading-tight mb-6">
-        Mari kita coret solusinya
-        <span class="font-serif italic font-normal text-ice">hari ini.</span>
-      </h2>
-      <p class="text-mist text-lg max-w-2xl mx-auto mb-10">
-        Tidak perlu dokumen spesifikasi sempurna untuk mulai. Bawa masalahnya ke meja diskusi&mdash;kami bantu petakan arsitektur, estimasi, dan jalur eksekusinya.
-      </p>
-      <button onclick="openConsultAlert()"
-              class="inline-flex items-center gap-3 bg-ice hover:bg-frost text-abyss font-extrabold text-base px-9 py-4 rounded-full transition shadow-xl shadow-ice/25 cursor-pointer">
-        Mulai Diskusi Sekarang <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+    <!-- Tab Switcher Kategori Layanan -->
+    <div class="flex flex-wrap gap-3 mb-10 border-b border-frost/15 pb-6" data-aos="fade-up" data-aos-delay="100">
+      <button type="button" onclick="switchServiceTab('dev')" id="svc-tab-dev"
+              class="svc-tab-btn inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-bold bg-ice text-abyss shadow-lg shadow-ice/20 transition cursor-pointer">
+        <i data-lucide="code-2" class="w-4 h-4"></i>
+        <span>01. Development</span>
+      </button>
+
+      <button type="button" onclick="switchServiceTab('marketing')" id="svc-tab-marketing"
+              class="svc-tab-btn inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-bold bg-midnight/80 border border-frost/20 text-mist hover:border-ice hover:text-white transition cursor-pointer">
+        <i data-lucide="trending-up" class="w-4 h-4"></i>
+        <span>02. Marketing &amp; Growth</span>
+      </button>
+
+      <button type="button" onclick="switchServiceTab('apps')" id="svc-tab-apps"
+              class="svc-tab-btn inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-bold bg-midnight/80 border border-frost/20 text-mist hover:border-ice hover:text-white transition cursor-pointer">
+        <i data-lucide="package-check" class="w-4 h-4"></i>
+        <span>03. Jual Aplikasi Siap Pakai</span>
       </button>
     </div>
-  </section>
 
-  <footer class="bg-abyss text-mist py-14">
-    <div class="max-w-7xl mx-auto px-6">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-10 border-b border-frost/15">
-        <div class="md:col-span-2">
-          <div class="flex items-center gap-3 mb-4">
-            <div class="w-9 h-9 rounded-xl bg-cobalt border border-ice/40 flex items-center justify-center text-ice">
-              <i data-lucide="terminal" class="w-5 h-5"></i>
+    <!-- ======================================================
+          PANEL 1: DEVELOPMENT
+    ====================================================== -->
+    <div id="svc-panel-dev" class="svc-panel grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" data-aos="fade-up" data-aos-delay="150">
+      <!-- Daftar Sub-Layanan Development -->
+      <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Web & SaaS -->
+        <div class="group bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition relative overflow-hidden">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center group-hover:bg-ice group-hover:text-abyss transition">
+              <i data-lucide="globe" class="w-5 h-5"></i>
             </div>
-            <span class="text-xl font-extrabold text-white">Nusa<span class="text-ice">Byte</span></span>
+            <span class="font-mono text-[11px] text-frost/60">DEV-01</span>
           </div>
-          <p class="text-sm text-mist/80 max-w-md leading-relaxed">
-            Software house yang merangkai rekayasa tangan, arsitektur kokoh, dan strategi pertumbuhan digital untuk bisnis yang tidak mau jalan di tempat.
+          <h3 class="text-xl font-bold text-white mb-2">Web App &amp; Sistem Custom</h3>
+          <p class="text-sm text-mist leading-relaxed mb-4">
+            Dashboard operasional, ERP, e-commerce skala besar, hingga SaaS multi-tenant dengan arsitektur bersih yang siap menampung ribuan transaksi.
           </p>
         </div>
 
-        <div>
-          <h4 class="font-mono text-xs uppercase tracking-widest text-frost mb-4">Kategori Layanan</h4>
-          <ul class="space-y-2.5 text-sm">
-            <li><a href="#layanan" onclick="switchServiceTab('dev')" class="hover:text-ice transition">01. Development</a></li>
-            <li><a href="#layanan" onclick="switchServiceTab('marketing')" class="hover:text-ice transition">02. Marketing &amp; Growth</a></li>
-            <li><a href="#layanan" onclick="switchServiceTab('apps')" class="hover:text-ice transition">03. Jual Aplikasi Siap Pakai</a></li>
-          </ul>
+        <!-- Android & Mobile -->
+        <div class="group bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition relative overflow-hidden">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center group-hover:bg-ice group-hover:text-abyss transition">
+              <i data-lucide="smartphone" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">DEV-02</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Aplikasi Android &amp; Mobile</h3>
+          <p class="text-sm text-mist leading-relaxed mb-4">
+            Aplikasi lapangan real-time, absensi GPS, POS mobile, hingga platform pelanggan dengan notifikasi instan dan performa ringan di berbagai perangkat.
+          </p>
         </div>
 
-        <div>
-          <h4 class="font-mono text-xs uppercase tracking-widest text-frost mb-4">Navigasi</h4>
-          <ul class="space-y-2.5 text-sm">
-            <li><a href="#highlight" class="hover:text-ice transition">Highlight Karya</a></li>
-            <li><a href="#testimoni" class="hover:text-ice transition">Testimoni Klien</a></li>
-            <li><a href="#artikel" class="hover:text-ice transition">Monograph &amp; SEO</a></li>
-          </ul>
+        <!-- Desktop App -->
+        <div class="group bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition relative overflow-hidden">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center group-hover:bg-ice group-hover:text-abyss transition">
+              <i data-lucide="monitor" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">DEV-03</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Aplikasi Desktop &amp; Monitoring</h3>
+          <p class="text-sm text-mist leading-relaxed mb-4">
+            Software lokal berperforma tinggi untuk kontrol laboratorium komputer, kasir offline-first, hingga monitoring perangkat real-time via WebSocket.
+          </p>
+        </div>
+
+        <!-- AI Automation & DevOps -->
+        <div class="group bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition relative overflow-hidden">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center group-hover:bg-ice group-hover:text-abyss transition">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">DEV-04</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">AI Automation, RAG &amp; DevOps</h3>
+          <p class="text-sm text-mist leading-relaxed mb-4">
+            Chatbot AI berbasis dokumen internal dengan kontrol akses peran (RBAC), otomasi pipeline CI/CD, Docker, dan deployment VPS tanpa downtime.
+          </p>
         </div>
       </div>
 
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] text-frost/60">
-        <span>&copy; 2026 NUSABYTE ENGINEERING. ALL RIGHTS RESERVED.</span>
-        <span class="font-hand text-lg text-ice">built with sketch, sweat &amp; clean code ✍</span>
+      <!-- Sketsa Wireframe Mini Kanan (Development) -->
+      <div class="lg:col-span-4 bg-abyss/90 border border-frost/25 rounded-2xl p-6 relative">
+        <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-frost/60 mb-4 border-b border-frost/10 pb-2.5">
+          <span>SKETCH / DEV WIREFRAME</span>
+          <span class="text-ice">HAND-DRAWN</span>
+        </div>
+        <svg viewBox="0 0 280 210" class="w-full h-auto" fill="none">
+          <!-- Bingkai jendela browser kasar -->
+          <path d="M14 18 C80 14, 200 16, 266 20 C268 78, 266 150, 264 192 C192 196, 86 194, 16 190 C12 132, 12 72, 14 18 Z"
+                stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="14" y1="42" x2="266" y2="40" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle cx="28" cy="30" r="3" stroke="#38BDF8" stroke-width="1.5"/>
+          <circle cx="40" cy="30" r="3" stroke="#7DD3FC" stroke-width="1.5"/>
+          <circle cx="52" cy="30" r="3" stroke="#7DD3FC" stroke-width="1.5"/>
+          <!-- Sidebar kasar -->
+          <rect x="24" y="54" width="52" height="122" rx="4" stroke="#7DD3FC" stroke-width="1.3" stroke-dasharray="5 3"/>
+          <line x1="32" y1="70" x2="66" y2="70" stroke="#38BDF8" stroke-width="2"/>
+          <line x1="32" y1="86" x2="60" y2="86" stroke="#7DD3FC" stroke-width="1.5"/>
+          <line x1="32" y1="102" x2="64" y2="102" stroke="#7DD3FC" stroke-width="1.5"/>
+          <!-- Grafik & blok konten kasar -->
+          <path d="M90 56 H252 V102 H90 Z" stroke="#38BDF8" stroke-width="1.5" fill="rgba(56,189,248,0.08)"/>
+          <path d="M98 92 L126 76 L154 84 L188 64 L224 72 L244 60" stroke="#7DD3FC" stroke-width="2" class="flow-dash"/>
+          <rect x="90" y="114" width="76" height="62" rx="4" stroke="#7DD3FC" stroke-width="1.4"/>
+          <rect x="176" y="114" width="76" height="62" rx="4" stroke="#7DD3FC" stroke-width="1.4"/>
+          <text x="128" y="148" text-anchor="middle" fill="#7DD3FC" font-family="Caveat, cursive" font-size="16">API Fast</text>
+          <text x="214" y="148" text-anchor="middle" fill="#38BDF8" font-family="Caveat, cursive" font-size="16">Zero Bug</text>
+        </svg>
+        <p class="font-hand text-xl text-frost mt-4 leading-snug">
+          "Arsitektur jelek bikin bisnis mandek. Kami bangun fondasi yang siap digas sejak hari pertama."
+        </p>
+        <button onclick="openConsultAlert()"
+                class="mt-5 w-full bg-ice/15 hover:bg-ice hover:text-abyss border border-ice/40 text-ice font-bold text-sm py-3 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+          Diskusikan Proyek Dev <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
       </div>
     </div>
-  </footer>
 
-  <!-- ======================================================
-       JAVASCRIPT LENGKAP
-  ====================================================== -->
-  <script>
-    // 1. Inisialisasi Lucide Icons
-    lucide.createIcons();
-
-    // 2. Inisialisasi AOS (Animate On Scroll)
-    AOS.init({
-      once: true,
-      offset: 60,
-      duration: 700,
-      easing: 'ease-out-cubic'
-    });
-
-    // 3. Inisialisasi Rough Notation (coretan tangan otomatis)
-    window.addEventListener('DOMContentLoaded', () => {
-      if (window.RoughNotation) {
-        const { annotate } = window.RoughNotation;
-
-        const habitatEl = document.getElementById('rn-habitat');
-        if (habitatEl) {
-          annotate(habitatEl, {
-            type: 'underline',
-            color: '#38BDF8',
-            strokeWidth: 3,
-            iterations: 2,
-            animationDuration: 900
-          }).show();
-        }
-
-        const coretanEl = document.getElementById('rn-coretan');
-        if (coretanEl) {
-          annotate(coretanEl, {
-            type: 'highlight',
-            color: 'rgba(56, 189, 248, 0.22)',
-            multiline: true,
-            animationDuration: 1000
-          }).show();
-        }
-
-        const produksiEl = document.getElementById('rn-produksi');
-        if (produksiEl) {
-          const obs = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-              if (entry.isIntersecting) {
-                annotate(produksiEl, {
-                  type: 'circle',
-                  color: '#7DD3FC',
-                  strokeWidth: 2,
-                  padding: 6,
-                  iterations: 2
-                }).show();
-                obs.disconnect();
-              }
-            });
-          }, { threshold: 0.6 });
-          obs.observe(produksiEl);
-        }
-
-        const dibuktikanEl = document.getElementById('rn-dibuktikan');
-        if (dibuktikanEl) {
-          const obs2 = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-              if (entry.isIntersecting) {
-                annotate(dibuktikanEl, {
-                  type: 'box',
-                  color: '#38BDF8',
-                  strokeWidth: 2,
-                  padding: 4,
-                  iterations: 2
-                }).show();
-                obs2.disconnect();
-              }
-            });
-          }, { threshold: 0.6 });
-          obs2.observe(dibuktikanEl);
-        }
-      }
-    });
-
-    // 4. Switcher Tab Kategori Layanan
-    function switchServiceTab(tabKey) {
-      document.querySelectorAll('.svc-panel').forEach(panel => panel.classList.add('hidden'));
-      document.querySelectorAll('.svc-tab-btn').forEach(btn => {
-        btn.classList.remove('bg-ice', 'text-abyss', 'shadow-lg', 'shadow-ice/20');
-        btn.classList.add('bg-midnight/80', 'border', 'border-frost/20', 'text-mist');
-      });
-
-      const activePanel = document.getElementById('svc-panel-' + tabKey);
-      const activeBtn = document.getElementById('svc-tab-' + tabKey);
-      if (activePanel) activePanel.classList.remove('hidden');
-      if (activeBtn) {
-        activeBtn.classList.remove('bg-midnight/80', 'border', 'border-frost/20', 'text-mist');
-        activeBtn.classList.add('bg-ice', 'text-abyss', 'shadow-lg', 'shadow-ice/20');
-      }
-      lucide.createIcons();
-    }
-
-    // 5. Carousel Highlight Karya
-    function scrollHighlight(direction) {
-      const track = document.getElementById('highlight-carousel');
-      if (track) {
-        track.scrollBy({ left: direction * 460, behavior: 'smooth' });
-      }
-    }
-
-    // 6. Carousel Testimoni
-    let currentTestimonial = 0;
-    const slides = document.querySelectorAll('.testimonial-slide');
-    const dots = document.querySelectorAll('.t-dot');
-
-    function goToTestimonial(index) {
-      currentTestimonial = (index + slides.length) % slides.length;
-      slides.forEach((s, i) => {
-        s.classList.toggle('hidden', i !== currentTestimonial);
-      });
-      dots.forEach((d, i) => {
-        if (i === currentTestimonial) {
-          d.classList.remove('w-2.5', 'bg-frost/30');
-          d.classList.add('w-8', 'bg-ice');
-        } else {
-          d.classList.remove('w-8', 'bg-ice');
-          d.classList.add('w-2.5', 'bg-frost/30');
-        }
-      });
-    }
-
-    function moveTestimonial(step) {
-      goToTestimonial(currentTestimonial + step);
-    }
-
-    // Auto-slide testimoni setiap 7 detik
-    setInterval(() => moveTestimonial(1), 7000);
-
-    // 7. Modal SweetAlert2 — Konsultasi & Live Demo
-    function openConsultAlert() {
-      Swal.fire({
-        title: 'Ceritakan Tantangan Anda',
-        html: `
-          <div style="text-align:left; font-size:13px; color:#CBD5E1; margin-bottom:10px;">
-            Pilih kebutuhan utama &amp; tinggalkan kontak, tim kami segera merespons.
+    <!-- ======================================================
+          PANEL 2: MARKETING & GROWTH
+    ====================================================== -->
+    <div id="svc-panel-marketing" class="svc-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
+              <i data-lucide="search" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">MKT-01</span>
           </div>
-          <input id="swal-name" class="swal2-input" placeholder="Nama / Perusahaan" style="width:88%; margin:6px auto; background:#0A162B; color:#fff; border-color:#38BDF844;">
-          <select id="swal-service" class="swal2-input" style="width:88%; margin:6px auto; background:#0A162B; color:#fff; border-color:#38BDF844;">
-            <option value="Development">01. Development (Web / Android / Desktop / AI)</option>
-            <option value="Marketing & Growth">02. Marketing &amp; Growth (SEO / Ads)</option>
-            <option value="Jual Aplikasi">03. Aplikasi Siap Pakai / Lisensi</option>
-          </select>
-          <input id="swal-contact" class="swal2-input" placeholder="Email atau WhatsApp" style="width:88%; margin:6px auto; background:#0A162B; color:#fff; border-color:#38BDF844;">
-        `,
-        confirmButtonText: 'Kirim Tantangan',
-        showCancelButton: true,
-        cancelButtonText: 'Nanti Dulu',
-        confirmButtonColor: '#38BDF8',
-        cancelButtonColor: '#132B4C',
-        background: '#050B18',
-        color: '#F8FAFC',
-        preConfirm: () => {
-          const name = document.getElementById('swal-name').value.trim();
-          const contact = document.getElementById('swal-contact').value.trim();
-          if (!name || !contact) {
-            Swal.showValidationMessage('Nama dan kontak wajib diisi.');
-            return false;
-          }
-          return { name, contact, service: document.getElementById('swal-service').value };
-        }
-      }).then((result) => {
-        if (result.isConfirmed) {
-          Swal.fire({
-            icon: 'success',
-            title: 'Pesan Diterima!',
-            text: `Terima kasih, ${result.value.name}. Tim kami siap membahas kebutuhan ${result.value.service} Anda.`,
-            confirmButtonColor: '#38BDF8',
-            background: '#050B18',
-            color: '#F8FAFC'
-          });
-        }
-      });
-    }
+          <h3 class="text-xl font-bold text-white mb-2">SEO Teknis &amp; Konten Otoritas</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Optimasi kecepatan Core Web Vitals, arsitektur schema, riset kata kunci *high-intent*, dan produksi artikel teknis yang konsisten membawa trafik organik.
+          </p>
+        </div>
 
-    function openDemoPreview(projectTitle) {
-      Swal.fire({
-        icon: 'info',
-        title: projectTitle,
-        text: 'Untuk menjaga kode tetap privat, demonstrasi disajikan melalui live demo interaktif. Hubungi kami untuk mendapatkan kredensial sandbox.',
-        confirmButtonText: 'Minta Akses Sandbox',
-        showCancelButton: true,
-        cancelButtonText: 'Tutup',
-        confirmButtonColor: '#38BDF8',
-        cancelButtonColor: '#132B4C',
-        background: '#050B18',
-        color: '#F8FAFC'
-      }).then((res) => {
-        if (res.isConfirmed) openConsultAlert();
-      });
+        <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
+              <i data-lucide="megaphone" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">MKT-02</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Performance Ads &amp; Funnel</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Eksekusi kampanye Meta Ads &amp; Google Ads berbasis data konversi nyata, lengkap dengan landing page berkecepatan tinggi untuk memaksimalkan ROI.
+          </p>
+        </div>
+
+        <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
+              <i data-lucide="pen-tool" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">MKT-03</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Brand Positioning &amp; Copywriting</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Merumuskan pesan produk yang tajam, berbeda dari kompetitor, dan langsung mendorong calon klien mengambil keputusan.
+          </p>
+        </div>
+
+        <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
+              <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">MKT-04</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Analytics &amp; Conversion Audit</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Pelacakan perilaku pengguna secara presisi untuk menutup kebocoran funnel dan melipatgandakan rasio closing dari trafik yang sudah ada.
+          </p>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 bg-abyss/90 border border-frost/25 rounded-2xl p-6">
+        <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-frost/60 mb-4 border-b border-frost/10 pb-2.5">
+          <span>SKETCH / GROWTH FUNNEL</span>
+          <span class="text-ice">ROI FOCUSED</span>
+        </div>
+        <svg viewBox="0 0 280 200" class="w-full h-auto" fill="none">
+          <path d="M24 24 L256 26 L214 78 L66 76 Z" stroke="#7DD3FC" stroke-width="1.8" fill="rgba(125,211,252,0.08)"/>
+          <text x="140" y="56" text-anchor="middle" fill="#F8FAFC" font-family="Caveat, cursive" font-size="19">Traffic &amp; SEO</text>
+          <path d="M72 88 L208 90 L182 134 L98 132 Z" stroke="#38BDF8" stroke-width="1.8" fill="rgba(56,189,248,0.12)"/>
+          <text x="140" y="116" text-anchor="middle" fill="#FFFFFF" font-family="Caveat, cursive" font-size="18">Qualified Leads</text>
+          <path d="M104 144 L176 144 L162 182 L118 182 Z" stroke="#38BDF8" stroke-width="2" fill="rgba(56,189,248,0.22)"/>
+          <text x="140" y="168" text-anchor="middle" fill="#7DD3FC" font-family="Caveat, cursive" font-size="17">Closing!</text>
+        </svg>
+        <p class="font-hand text-xl text-frost mt-4 leading-snug">
+          "Produk hebat tanpa distribusi hanya akan diam di server. Kami bantu menangkan perhatian pasar."
+        </p>
+        <button onclick="openConsultAlert()"
+                class="mt-5 w-full bg-ice/15 hover:bg-ice hover:text-abyss border border-ice/40 text-ice font-bold text-sm py-3 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+          Konsultasi Strategi Growth <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================
+          PANEL 3: JUAL APLIKASI SIAP PAKAI
+    ====================================================== -->
+    <div id="svc-panel-apps" class="svc-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
+              <i data-lucide="rocket" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">APP-01</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">DeployIn &mdash; Auto-Deploy VPS</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Platform otomasi deployment repo ke VPS lengkap dengan konfigurasi Nginx, systemd, rollback instan, dan masking `.env` otomatis.
+          </p>
+        </div>
+
+        <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
+              <i data-lucide="bot" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">APP-02</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">RAG Knowledge Bot Enterprise</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Asisten AI internal siap pakai yang membaca PDF, dokumen, dan database SQL Anda dengan sitasi sumber wajib dan filter hak akses.
+          </p>
+        </div>
+
+        <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
+              <i data-lucide="monitor-check" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">APP-03</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">LabMonitor &mdash; Kontrol PC</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Aplikasi desktop untuk sekolah &amp; kampus: kunci/buka PC klien massal, pantau kesehatan perangkat, dan distribusi URL serentak real-time.
+          </p>
+        </div>
+
+        <div class="bg-midnight/90 border border-frost/20 hover:border-ice rounded-2xl p-6 transition">
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-11 h-11 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center">
+              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            </div>
+            <span class="font-mono text-[11px] text-frost/60">APP-04</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Lisensi E-Commerce &amp; White-Label</h3>
+          <p class="text-sm text-mist leading-relaxed">
+            Paket aplikasi toko online &amp; manajemen properti siap branding ulang (white-label), hemat waktu pengembangan hingga berbulan-bulan.
+          </p>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 bg-abyss/90 border border-frost/25 rounded-2xl p-6">
+        <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-frost/60 mb-4 border-b border-frost/10 pb-2.5">
+          <span>SKETCH / READY TO SHIP</span>
+          <span class="text-ice">LIVE DEMO</span>
+        </div>
+        <svg viewBox="0 0 280 190" class="w-full h-auto" fill="none">
+          <!-- Kotak paket isometrik kasar -->
+          <path d="M140 24 L218 62 L140 100 L62 62 Z" stroke="#38BDF8" stroke-width="2" fill="rgba(56,189,248,0.12)"/>
+          <path d="M62 62 V132 L140 170 V100" stroke="#7DD3FC" stroke-width="1.8"/>
+          <path d="M218 62 V132 L140 170" stroke="#7DD3FC" stroke-width="1.8"/>
+          <path d="M102 42 L180 80" stroke="#7DD3FC" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="140" y="68" text-anchor="middle" fill="#FFFFFF" font-family="Caveat, cursive" font-size="18">Siap Pakai</text>
+          <text x="140" y="186" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="9">INSTALL &rarr; REBRAND &rarr; JALAN</text>
+        </svg>
+        <p class="font-hand text-xl text-frost mt-4 leading-snug">
+          "Tidak perlu mulai dari nol jika solusi terujinya sudah siap langsung dijalankan minggu ini."
+        </p>
+        <button onclick="openConsultAlert()"
+                class="mt-5 w-full bg-ice/15 hover:bg-ice hover:text-abyss border border-ice/40 text-ice font-bold text-sm py-3 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+          Minta Akses Live Demo <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+      KEPERCAYAAN, TESTIMONI & KLIEN — BG: Cobalt + Subtle Grid
+====================================================== -->
+<section id="testimoni" class="relative bg-cobalt border-b border-frost/15 py-24 overflow-hidden monograph-grid">
+  <div class="absolute top-0 right-1/4 w-[420px] h-[420px] rounded-full bg-ice/10 blur-[120px] pointer-events-none"></div>
+
+  <div class="max-w-7xl mx-auto px-6 relative">
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-aos="fade-up">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-3">
+          05 / Kepercayaan &amp; Suara Klien
+        </p>
+        <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
+          Kepercayaan tidak diminta&mdash;ia
+          <span id="rn-dibuktikan" class="font-serif italic font-normal text-frost px-1">dibuktikan.</span>
+        </h2>
+      </div>
+
+      <!-- Tombol Navigasi Testimoni -->
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" onclick="moveTestimonial(-1)" aria-label="Testimoni sebelumnya"
+                class="w-12 h-12 rounded-full bg-midnight/90 hover:bg-ice hover:text-abyss border border-frost/30 text-white flex items-center justify-center transition cursor-pointer">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        <button type="button" onclick="moveTestimonial(1)" aria-label="Testimoni berikutnya"
+                class="w-12 h-12 rounded-full bg-ice hover:bg-frost text-abyss flex items-center justify-center transition shadow-lg shadow-ice/20 cursor-pointer">
+          <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Slider Testimoni -->
+    <div class="relative bg-midnight/95 border border-frost/25 rounded-3xl p-8 md:p-14 shadow-2xl overflow-hidden" data-aos="fade-up" data-aos-delay="100">
+      <!-- Tanda kutip raksasa bergaya monograph -->
+      <span class="font-serif italic text-[140px] leading-none text-ice/15 absolute -top-4 left-6 select-none pointer-events-none">&ldquo;</span>
+
+      <div id="testimonial-track" class="relative min-h-[210px] flex items-center">
+        <!-- Slide 1 -->
+        <div class="testimonial-slide w-full transition-opacity duration-500">
+          <p class="font-serif italic text-2xl md:text-4xl text-white leading-snug mb-8 max-w-4xl">
+            &ldquo;Tim NusaByte tidak cuma jago ngoding. Saat sistem deployment kami berantakan dan bikin rilis tersendat tiap minggu, mereka datang bawa sketsa solusi nyata. Sekarang deploy cukup satu klik.&rdquo;
+          </p>
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-frost/15">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-full bg-sapphire border border-ice/40 flex items-center justify-center font-mono font-bold text-ice">
+                RA
+              </div>
+              <div>
+                <div class="font-bold text-white text-base">Raka Aditya</div>
+                <div class="font-mono text-xs text-frost/80">CTO &mdash; Mandala Logistik</div>
+              </div>
+            </div>
+            <span class="font-hand text-2xl text-ice -rotate-2">waktu rilis turun drastis!</span>
+          </div>
+        </div>
+
+        <!-- Slide 2 -->
+        <div class="testimonial-slide hidden w-full transition-opacity duration-500">
+          <p class="font-serif italic text-2xl md:text-4xl text-white leading-snug mb-8 max-w-4xl">
+            &ldquo;Chatbot RAG yang mereka bangun akhirnya bikin tim operasional berhenti bongkar ratusan PDF manual. Yang paling kami suka: setiap jawaban ada sitasi sumbernya dan hak aksesnya ketat.&rdquo;
+          </p>
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-frost/15">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-full bg-sapphire border border-ice/40 flex items-center justify-center font-mono font-bold text-ice">
+                NP
+              </div>
+              <div>
+                <div class="font-bold text-white text-base">Nadia Pramesti</div>
+                <div class="font-mono text-xs text-frost/80">VP Operations &mdash; Karsa Energi</div>
+              </div>
+            </div>
+            <span class="font-hand text-2xl text-ice rotate-1">nol halusinasi, data aman</span>
+          </div>
+        </div>
+
+        <!-- Slide 3 -->
+        <div class="testimonial-slide hidden w-full transition-opacity duration-500">
+          <p class="font-serif italic text-2xl md:text-4xl text-white leading-snug mb-8 max-w-4xl">
+            &ldquo;Dari pembangunan platform web sampai strategi SEO teknisnya ditangani serius. Bukan janji manis di awal, progresnya transparan dan hasil trafiknya benar-benar terasa ke leads.&rdquo;
+          </p>
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-frost/15">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-full bg-sapphire border border-ice/40 flex items-center justify-center font-mono font-bold text-ice">
+                BS
+              </div>
+              <div>
+                <div class="font-bold text-white text-base">Bagas Santoso</div>
+                <div class="font-mono text-xs text-frost/80">Founder &mdash; Artha Properti</div>
+              </div>
+            </div>
+            <span class="font-hand text-2xl text-ice -rotate-1">leads organik naik konsisten</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indikator Titik Carousel -->
+      <div class="flex items-center gap-2.5 mt-8">
+        <button type="button" onclick="goToTestimonial(0)" class="t-dot w-8 h-2 rounded-full bg-ice transition-all cursor-pointer" aria-label="Slide 1"></button>
+        <button type="button" onclick="goToTestimonial(1)" class="t-dot w-2.5 h-2 rounded-full bg-frost/30 hover:bg-frost/60 transition-all cursor-pointer" aria-label="Slide 2"></button>
+        <button type="button" onclick="goToTestimonial(2)" class="t-dot w-2.5 h-2 rounded-full bg-frost/30 hover:bg-frost/60 transition-all cursor-pointer" aria-label="Slide 3"></button>
+      </div>
+    </div>
+
+    <!-- Divider & Marquee: Dipercaya Oleh Pemimpin Industri -->
+    <div class="mt-16 pt-12 border-t border-frost/15" data-aos="fade-up" data-aos-delay="150">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
+        <p class="font-mono text-xs tracking-[0.22em] text-frost/80 uppercase">
+          // Dipercaya Oleh Pemimpin Industri
+        </p>
+        <p class="font-hand text-xl text-ice">→ dari startup ambisius hingga korporasi</p>
+      </div>
+
+      <div class="relative overflow-hidden">
+        <!-- Fade kiri/kanan menyatu dengan bg-cobalt -->
+        <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-cobalt to-transparent z-10 pointer-events-none"></div>
+        <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-cobalt to-transparent z-10 pointer-events-none"></div>
+
+        <div class="animate-marquee gap-6 items-center">
+          <!-- Grup 1 -->
+          <div class="flex items-center gap-6">
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="hexagon" class="w-5 h-5 text-ice"></i> Mandala Logistik
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="layers" class="w-5 h-5 text-ice"></i> Artha Properti
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="zap" class="w-5 h-5 text-ice"></i> Karsa Energi
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="globe-2" class="w-5 h-5 text-ice"></i> Nusantara Edu
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="shield" class="w-5 h-5 text-ice"></i> Sentra Medika
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="cpu" class="w-5 h-5 text-ice"></i> Vertex Retail
+            </div>
+          </div>
+          <!-- Duplikat Grup 2 -->
+          <div class="flex items-center gap-6" aria-hidden="true">
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="hexagon" class="w-5 h-5 text-ice"></i> Mandala Logistik
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="layers" class="w-5 h-5 text-ice"></i> Artha Properti
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="zap" class="w-5 h-5 text-ice"></i> Karsa Energi
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="globe-2" class="w-5 h-5 text-ice"></i> Nusantara Edu
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="shield" class="w-5 h-5 text-ice"></i> Sentra Medika
+            </div>
+            <div class="px-8 py-4 rounded-xl bg-midnight/85 border border-frost/20 text-slate-100 font-bold tracking-wide text-lg flex items-center gap-2.5">
+              <i data-lucide="cpu" class="w-5 h-5 text-ice"></i> Vertex Retail
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+      ARTIKEL MONOGRAPH (SEO) — BG: Abyss
+====================================================== -->
+<section id="artikel" class="relative bg-abyss border-b border-frost/15 py-24 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-aos="fade-up">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-3">
+          06 / Monograph &amp; Catatan Teknis
+        </p>
+        <h2 class="text-4xl md:text-5xl font-extrabold text-white leading-tight">
+          Berpikir terbuka lewat
+        </h2>
+        <span class="text-4xl md:text-5xl font-serif italic font-normal text-frost">tulisan &amp; riset.</span>
+        <p class="text-mist mt-3 text-base">
+          Dokumentasi arsitektur, bedah kasus nyata, dan strategi digital yang juga mendorong otoritas SEO jangka panjang.
+        </p>
+      </div>
+      <button onclick="openConsultAlert()"
+              class="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-ice hover:text-white border border-ice/40 px-5 py-3 rounded-full transition cursor-pointer">
+        Arsip Lengkap <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
+      <!-- Artikel 1 -->
+      <article class="group bg-midnight/85 border border-frost/20 hover:border-ice rounded-2xl p-6 flex flex-col transition" data-aos="fade-up" data-aos-delay="50">
+        <div class="flex items-center justify-between font-mono text-[10px] text-frost/70 mb-5 pb-3 border-b border-frost/10">
+          <span>ISSUE #14 &bull; AI &amp; RAG</span>
+          <span>6 MNT BACA</span>
+        </div>
+        <h3 class="text-xl font-bold text-white group-hover:text-ice transition leading-snug mb-3">
+          Arsitektur RAG Aman: Mengapa Sitasi &amp; RBAC Wajib untuk Chatbot Perusahaan
+        </h3>
+        <p class="text-sm text-mist leading-relaxed mb-6 flex-grow">
+          Membedah tiga lapisan perlindungan data sebelum dokumen internal masuk ke vector database dan diproses oleh LLM.
+        </p>
+        <div class="flex items-center justify-between text-xs font-mono text-ice">
+          <span>20 DES 2026</span>
+          <span class="inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+            Baca <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </span>
+        </div>
+      </article>
+
+      <!-- Artikel 2 -->
+      <article class="group bg-midnight/85 border border-frost/20 hover:border-ice rounded-2xl p-6 flex flex-col transition" data-aos="fade-up" data-aos-delay="120">
+        <div class="flex items-center justify-between font-mono text-[10px] text-frost/70 mb-5 pb-3 border-b border-frost/10">
+          <span>ISSUE #13 &bull; DEVOPS</span>
+          <span>5 MNT BACA</span>
+        </div>
+        <h3 class="text-xl font-bold text-white group-hover:text-ice transition leading-snug mb-3">
+          Memangkas Waktu Deploy VPS dari 30 Menit Jadi 2 Menit Tanpa Drama
+        </h3>
+        <p class="text-sm text-mist leading-relaxed mb-6 flex-grow">
+          Strategi otomasi Nginx reverse proxy, layanan systemd, masking secret `.env`, dan pemantauan log real-time.
+        </p>
+        <div class="flex items-center justify-between text-xs font-mono text-ice">
+          <span>12 DES 2026</span>
+          <span class="inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+            Baca <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </span>
+        </div>
+      </article>
+
+      <!-- Artikel 3 -->
+      <article class="group bg-midnight/85 border border-frost/20 hover:border-ice rounded-2xl p-6 flex flex-col transition" data-aos="fade-up" data-aos-delay="190">
+        <div class="flex items-center justify-between font-mono text-[10px] text-frost/70 mb-5 pb-3 border-b border-frost/10">
+          <span>ISSUE #12 &bull; SEO &amp; GROWTH</span>
+          <span>4 MNT BACA</span>
+        </div>
+        <h3 class="text-xl font-bold text-white group-hover:text-ice transition leading-snug mb-3">
+          Kenapa Software House Wajib Menulis Studi Kasus Teknis untuk Menarik Klien B2B
+        </h3>
+        <p class="text-sm text-mist leading-relaxed mb-6 flex-grow">
+          Cara mengubah dokumentasi proyek harian menjadi aset long-tail keyword yang membangun otoritas dan mendatangkan leads.
+        </p>
+        <div class="flex items-center justify-between text-xs font-mono text-ice">
+          <span>04 DES 2026</span>
+          <span class="inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+            Baca <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+      CTA PENUTUP & FOOTER — BG: Sapphire -> Abyss
+====================================================== -->
+<section class="relative bg-sapphire border-b border-frost/15 py-20 overflow-hidden">
+  <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.18),transparent_60%)] pointer-events-none"></div>
+  <div class="max-w-5xl mx-auto px-6 text-center relative" data-aos="zoom-in">
+    <p class="font-hand text-3xl text-frost mb-3 -rotate-1 inline-block">
+      punya tantangan teknis atau ide besar?
+    </p>
+    <h2 class="text-4xl md:text-6xl font-extrabold text-white leading-tight mb-6">
+      Mari kita coret solusinya
+      <span class="font-serif italic font-normal text-ice">hari ini.</span>
+    </h2>
+    <p class="text-mist text-lg max-w-2xl mx-auto mb-10">
+      Tidak perlu dokumen spesifikasi sempurna untuk mulai. Bawa masalahnya ke meja diskusi&mdash;kami bantu petakan arsitektur, estimasi, dan jalur eksekusinya.
+    </p>
+    <button onclick="openConsultAlert()"
+            class="inline-flex items-center gap-3 bg-ice hover:bg-frost text-abyss font-extrabold text-base px-9 py-4 rounded-full transition shadow-xl shadow-ice/25 cursor-pointer">
+      Mulai Diskusi Sekarang <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+    </button>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 1. Inisialisasi Lucide Icons
+  lucide.createIcons();
+
+  // 2. Inisialisasi AOS (Animate On Scroll)
+  AOS.init({
+    once: true,
+    offset: 60,
+    duration: 700,
+    easing: 'ease-out-cubic'
+  });
+
+  // 3. Inisialisasi Rough Notation (coretan tangan otomatis)
+  window.addEventListener('DOMContentLoaded', () => {
+    if (window.RoughNotation) {
+      const { annotate } = window.RoughNotation;
+
+      const habitatEl = document.getElementById('rn-habitat');
+      if (habitatEl) {
+        annotate(habitatEl, {
+          type: 'underline',
+          color: '#38BDF8',
+          strokeWidth: 3,
+          iterations: 2,
+          animationDuration: 900
+        }).show();
+      }
+
+      const coretanEl = document.getElementById('rn-coretan');
+      if (coretanEl) {
+        annotate(coretanEl, {
+          type: 'highlight',
+          color: 'rgba(56, 189, 248, 0.22)',
+          multiline: true,
+          animationDuration: 1000
+        }).show();
+      }
+
+      const produksiEl = document.getElementById('rn-produksi');
+      if (produksiEl) {
+        const obs = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              annotate(produksiEl, {
+                type: 'circle',
+                color: '#7DD3FC',
+                strokeWidth: 2,
+                padding: 6,
+                iterations: 2
+              }).show();
+              obs.disconnect();
+            }
+          });
+        }, { threshold: 0.6 });
+        obs.observe(produksiEl);
+      }
+
+      const dibuktikanEl = document.getElementById('rn-dibuktikan');
+      if (dibuktikanEl) {
+        const obs2 = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              annotate(dibuktikanEl, {
+                type: 'box',
+                color: '#38BDF8',
+                strokeWidth: 2,
+                padding: 4,
+                iterations: 2
+              }).show();
+              obs2.disconnect();
+            }
+          });
+        }, { threshold: 0.6 });
+        obs2.observe(dibuktikanEl);
+      }
     }
-  </script>
-</body>
-</html>
+  });
+
+  // 4. Switcher Tab Kategori Layanan
+  function switchServiceTab(tabKey) {
+    document.querySelectorAll('.svc-panel').forEach(panel => panel.classList.add('hidden'));
+    document.querySelectorAll('.svc-tab-btn').forEach(btn => {
+      btn.classList.remove('bg-ice', 'text-abyss', 'shadow-lg', 'shadow-ice/20');
+      btn.classList.add('bg-midnight/80', 'border', 'border-frost/20', 'text-mist');
+    });
+
+    const activePanel = document.getElementById('svc-panel-' + tabKey);
+    const activeBtn = document.getElementById('svc-tab-' + tabKey);
+    if (activePanel) activePanel.classList.remove('hidden');
+    if (activeBtn) {
+      activeBtn.classList.remove('bg-midnight/80', 'border', 'border-frost/20', 'text-mist');
+      activeBtn.classList.add('bg-ice', 'text-abyss', 'shadow-lg', 'shadow-ice/20');
+    }
+    lucide.createIcons();
+  }
+
+  // 5. Carousel Highlight Karya
+  function scrollHighlight(direction) {
+    const track = document.getElementById('highlight-carousel');
+    if (track) {
+      track.scrollBy({ left: direction * 460, behavior: 'smooth' });
+    }
+  }
+
+  // 6. Carousel Testimoni
+  let currentTestimonial = 0;
+  const slides = document.querySelectorAll('.testimonial-slide');
+  const dots = document.querySelectorAll('.t-dot');
+
+  function goToTestimonial(index) {
+    currentTestimonial = (index + slides.length) % slides.length;
+    slides.forEach((s, i) => {
+      s.classList.toggle('hidden', i !== currentTestimonial);
+    });
+    dots.forEach((d, i) => {
+      if (i === currentTestimonial) {
+        d.classList.remove('w-2.5', 'bg-frost/30');
+        d.classList.add('w-8', 'bg-ice');
+      } else {
+        d.classList.remove('w-8', 'bg-ice');
+        d.classList.add('w-2.5', 'bg-frost/30');
+      }
+    });
+  }
+
+  function moveTestimonial(step) {
+    goToTestimonial(currentTestimonial + step);
+  }
+
+  // Auto-slide testimoni setiap 7 detik
+  setInterval(() => moveTestimonial(1), 7000);
+
+  // 7. Modal SweetAlert2 — Konsultasi & Live Demo
+  function openConsultAlert() {
+    Swal.fire({
+      title: 'Ceritakan Tantangan Anda',
+      html: `
+        <div style="text-align:left; font-size:13px; color:#CBD5E1; margin-bottom:10px;">
+          Pilih kebutuhan utama &amp; tinggalkan kontak, tim kami segera merespons.
+        </div>
+        <input id="swal-name" class="swal2-input" placeholder="Nama / Perusahaan" style="width:88%; margin:6px auto; background:#0A162B; color:#fff; border-color:#38BDF844;">
+        <select id="swal-service" class="swal2-input" style="width:88%; margin:6px auto; background:#0A162B; color:#fff; border-color:#38BDF844;">
+          <option value="Development">01. Development (Web / Android / Desktop / AI)</option>
+          <option value="Marketing & Growth">02. Marketing &amp; Growth (SEO / Ads)</option>
+          <option value="Jual Aplikasi">03. Aplikasi Siap Pakai / Lisensi</option>
+        </select>
+        <input id="swal-contact" class="swal2-input" placeholder="Email atau WhatsApp" style="width:88%; margin:6px auto; background:#0A162B; color:#fff; border-color:#38BDF844;">
+      `,
+      confirmButtonText: 'Kirim Tantangan',
+      showCancelButton: true,
+      cancelButtonText: 'Nanti Dulu',
+      confirmButtonColor: '#38BDF8',
+      cancelButtonColor: '#132B4C',
+      background: '#050B18',
+      color: '#F8FAFC',
+      preConfirm: () => {
+        const name = document.getElementById('swal-name').value.trim();
+        const contact = document.getElementById('swal-contact').value.trim();
+        if (!name || !contact) {
+          Swal.showValidationMessage('Nama dan kontak wajib diisi.');
+          return false;
+        }
+        return { name, contact, service: document.getElementById('swal-service').value };
+      }
+    }).then((result) => {
+      if (result.isConfirmed) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Pesan Diterima!',
+          text: `Terima kasih, ${result.value.name}. Tim kami siap membahas kebutuhan ${result.value.service} Anda.`,
+          confirmButtonColor: '#38BDF8',
+          background: '#050B18',
+          color: '#F8FAFC'
+        });
+      }
+    });
+  }
+
+  function openDemoPreview(projectTitle) {
+    Swal.fire({
+      icon: 'info',
+      title: projectTitle,
+      text: 'Untuk menjaga kode tetap privat, demonstrasi disajikan melalui live demo interaktif. Hubungi kami untuk mendapatkan kredensial sandbox.',
+      confirmButtonText: 'Minta Akses Sandbox',
+      showCancelButton: true,
+      cancelButtonText: 'Tutup',
+      confirmButtonColor: '#38BDF8',
+      cancelButtonColor: '#132B4C',
+      background: '#050B18',
+      color: '#F8FAFC'
+    }).then((res) => {
+      if (res.isConfirmed) openConsultAlert();
+    });
+  }
+</script>
+{% endblock %}
