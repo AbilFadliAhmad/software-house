@@ -1,46 +1,62 @@
 {% extends "base.html" %}
 {% block title %}Login Admin | NusaByte Engineering{% endblock %}
-
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
 {% block content %}
-<section class="min-h-[75vh] flex items-center justify-center px-6 py-16">
-  <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden">
-    <div class="bg-navy-900 p-8 text-center">
-      <div class="w-12 h-12 rounded-xl bg-skybrand-500/15 border border-skybrand-400/40 text-skybrand-400 flex items-center justify-center mx-auto mb-4">
+<section class="relative min-h-[82vh] bg-abyss monograph-grid flex items-center justify-center px-6 py-16 overflow-hidden">
+  <!-- Efek cahaya biru halus di latar belakang -->
+  <div class="absolute -top-32 -right-32 w-[480px] h-[480px] rounded-full bg-ice/10 blur-[120px] pointer-events-none"></div>
+  <div class="absolute -bottom-32 -left-32 w-[420px] h-[420px] rounded-full bg-sky-600/10 blur-[110px] pointer-events-none"></div>
+
+  <div class="relative w-full max-w-md bg-midnight/95 border border-frost/20 rounded-2xl shadow-2xl shadow-black/50 backdrop-blur-md overflow-hidden">
+    <!-- Header Panel -->
+    <div class="bg-cobalt/80 border-b border-frost/15 p-8 text-center">
+      <div class="w-12 h-12 rounded-xl bg-abyss/80 border border-ice/40 text-ice flex items-center justify-center mx-auto mb-4 shadow-lg shadow-ice/10">
         <i data-lucide="shield-check" class="w-6 h-6"></i>
       </div>
-      <h1 class="text-2xl font-extrabold text-white">Panel Admin</h1>
-      <p class="text-sm text-slate-400 mt-1">Masuk untuk mengelola portofolio, kategori, dan artikel SEO.</p>
+      <h1 class="text-2xl font-extrabold text-white tracking-tight">Panel Admin</h1>
+      <p class="text-sm text-mist mt-1">Masukkan Kredensial yang valid</p>
     </div>
 
+    <!-- Form Login -->
     <form method="POST" action="{{ url_for('admin_login') }}" class="p-8 space-y-5">
       <div>
-        <label for="username" class="block text-sm font-semibold text-navy-900 mb-1.5">Username</label>
+        <label for="username" class="block text-xs font-mono uppercase tracking-wider text-frost/90 mb-2">Username</label>
         <div class="relative">
-          <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+          <i data-lucide="user" class="w-4 h-4 text-frost/60 absolute left-3.5 top-3.5"></i>
           <input type="text" id="username" name="username" required autofocus
                  placeholder="admin"
-                 class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-skybrand-500 focus:ring-2 focus:ring-skybrand-400/30 text-sm">
+                 class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-abyss/90 border border-frost/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-ice focus:ring-2 focus:ring-ice/25 text-sm transition">
         </div>
       </div>
 
       <div>
-        <label for="password" class="block text-sm font-semibold text-navy-900 mb-1.5">Password</label>
+        <label for="password" class="block text-xs font-mono uppercase tracking-wider text-frost/90 mb-2">Password</label>
         <div class="relative">
-          <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+          <i data-lucide="lock" class="w-4 h-4 text-frost/60 absolute left-3.5 top-3.5"></i>
           <input type="password" id="password" name="password" required
                  placeholder="••••••••"
-                 class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-skybrand-500 focus:ring-2 focus:ring-skybrand-400/30 text-sm">
+                 class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-abyss/90 border border-frost/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-ice focus:ring-2 focus:ring-ice/25 text-sm transition">
         </div>
       </div>
 
-      <button type="submit"
-              class="w-full bg-navy-900 hover:bg-navy-800 text-skybrand-400 font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition">
-        <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Dashboard
-      </button>
+      <div class="space-y-3 pt-1">
+        <button type="submit"
+                class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-ice/20 cursor-pointer">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Dashboard
+        </button>
 
-      <p class="text-xs text-center text-slate-500 pt-2">
-        Default awal: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold">admin</code> /
-        <code class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold">admin123</code> (segera ubah saat produksi).
+        <a href="{{ url_for('index') }}"
+           class="w-full bg-cobalt/80 hover:bg-sapphire border border-frost/25 hover:border-ice/50 text-mist hover:text-white font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2 transition text-sm">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Halaman Utama
+        </a>
+      </div>
+
+      <p class="text-xs text-center text-mist/80 pt-2">
+        Default awal:
+        <code class="bg-cobalt border border-frost/20 text-ice px-1.5 py-0.5 rounded font-mono font-semibold">admin</code> /
+        <code class="bg-cobalt border border-frost/20 text-ice px-1.5 py-0.5 rounded font-mono font-semibold">admin123</code>
+        <span class="block text-[11px] text-slate-400 mt-1">(segera ubah saat produksi)</span>
       </p>
     </form>
   </div>

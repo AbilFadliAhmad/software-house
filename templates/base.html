@@ -34,6 +34,18 @@
             ice: '#38BDF8',
             frost: '#7DD3FC',
             mist: '#CBD5E1',
+            navy: {
+              950: '#07111F',
+              900: '#0B192C',
+              800: '#112240',
+              700: '#1D3557',
+            },
+            skybrand: {
+              300: '#7DD3FC',
+              400: '#38BDF8',
+              500: '#0EA5E9',
+              600: '#0284C7',
+            }
           }
         }
       }
@@ -112,10 +124,9 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased flex flex-col min-h-screen">
-  <!-- ======================================================
-       NAVBAR
-  ====================================================== -->
+<body class="bg-abyss text-slate-100 font-sans antialiased selection:bg-ice/30 selection:text-white overflow-x-hidden">
+  
+  {% block navbar %}
   <header class="sticky top-0 z-50 bg-abyss/85 border-b border-frost/15">
     <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
       <a href="#top" class="flex items-center gap-3 group">
@@ -134,11 +145,11 @@
         <a href="#layanan" class="hover:text-ice transition">Layanan</a>
         <a href="#highlight" class="hover:text-ice transition">Highlight Karya</a>
         <a href="#testimoni" class="hover:text-ice transition">Testimoni</a>
-        <a href="#artikel" class="hover:text-ice transition">Monograph</a>
+        <a href="#artikel" class="hover:text-ice transition">Artikel</a>
       </nav>
 
       <div class="flex items-center gap-3">
-        <a href="{{ url_for('admin_dashboard') }}" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white border border-navy-700 px-3 py-2 rounded-lg transition">
+        <a href="{{ url_for('admin_login') }}" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white border border-navy-700 px-3 py-2 rounded-lg transition">
           <i data-lucide="lock" class="w-3.5 h-3.5"></i> Admin
         </a>
         <a href="#kontak" class="inline-flex items-center gap-2 bg-skybrand-500 hover:bg-skybrand-400 text-navy-950 font-bold text-sm px-4 py-2 rounded-lg transition">
@@ -147,13 +158,14 @@
       </div>
     </div>
   </header>
+  {% endblock %}
 
   <!-- Main Content -->
   <main class="flex-grow">
     {% block content %}{% endblock %}
   </main>
 
- 
+  {% block footer %}
   <footer class="bg-abyss text-mist py-14">
     <div class="max-w-7xl mx-auto px-6">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-10 border-b border-frost/15">
@@ -194,6 +206,7 @@
       </div>
     </div>
   </footer>
+  {% endblock %}
 
   <!-- Inisialisasi Lucide Icons & SweetAlert2 untuk Flask Flash Messages -->
   <script>

@@ -1,435 +1,1774 @@
 {% extends "base.html" %}
-{% block title %}Admin Dashboard | NusaByte Engineering{% endblock %}
+{% block title %}Admin Console | NusaByte Engineering{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
 
 {% block content %}
-<!-- Header Dashboard -->
-<section class="bg-navy-900 text-white py-10 border-b border-navy-800">
-  <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-      <p class="text-skybrand-400 text-xs font-bold uppercase tracking-wider mb-1">Content Management System</p>
-      <h1 class="text-2xl md:text-3xl font-extrabold">Dashboard Admin</h1>
-      <p class="text-sm text-slate-400 mt-1">
-        Login sebagai <span class="text-white font-semibold">{{ session.get('admin_username', 'admin') }}</span>
-      </p>
-    </div>
+{% set valid_tabs = ['portfolio', 'article', 'service', 'process', 'testimonial', 'client', 'category', 'consultation', 'logs', 'settings'] %}
+{% set current_tab = active_tab if active_tab in valid_tabs else 'portfolio' %}
 
-    <div class="flex items-center gap-3">
-      <a href="{{ url_for('index') }}" class="inline-flex items-center gap-2 bg-navy-800 hover:bg-navy-700 border border-navy-700 text-sm font-semibold px-4 py-2.5 rounded-xl transition">
-        <i data-lucide="external-link" class="w-4 h-4 text-skybrand-400"></i> Lihat Situs
-      </a>
-      <form method="POST" action="{{ url_for('admin_logout') }}">
-        <button type="submit" class="inline-flex items-center gap-2 bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-red-300 text-sm font-semibold px-4 py-2.5 rounded-xl transition">
-          <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+{% set tab_items = [
+  ('portfolio', 'briefcase', 'Portofolio', portfolios|length),
+  ('article', 'file-text', 'Artikel SEO', articles|length),
+  ('category', 'layers', 'Kategori-Layanan', categories|length),
+  ('service', 'code-2', 'Sub-Layanan', services|length),
+  ('process', 'pin', 'Pinboard Proses', process_steps|length),
+  ('testimonial', 'quote', 'Testimoni', testimonials|length),
+  ('client', 'building-2', 'Logo Klien', client_logos|length),
+  ('consultation', 'inbox', 'Leads', unread_consultations),
+  ('logs', 'terminal-square', 'Live Logs', recent_logs|length),
+  ('settings', 'shield-check', 'Akun & Sistem', None)
+] %}
+
+<!-- Styling ringan khusus form dark-mode & paku tempel -->
+<style>
+  .admin-input {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.75rem;
+    background-color: rgba(5, 11, 24, 0.9);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    color: #f8fafc;
+    font-size: 0.875rem;
+    color-scheme: dark;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .admin-input::placeholder { color: #64748b; }
+  .admin-input:focus {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+  .admin-label {
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: rgba(125, 211, 252, 0.85);
+    margin-bottom: 0.375rem;
+  }
+
+  @keyframes flowDash {
+    to { stroke-dashoffset: -24; }
+  }
+  .flow-dash {
+    stroke-dasharray: 6 4;
+    animation: flowDash 1.4s linear infinite;
+  }
+</style>
+
+<div class="relative min-h-screen bg-abyss monograph-grid overflow-x-hidden">
+  <!-- Glow latar belakang selaras dengan index -->
+  <div class="fixed -top-40 -right-32 w-[500px] h-[500px] rounded-full bg-ice/10 blur-[140px] pointer-events-none"></div>
+  <div class="fixed bottom-0 -left-32 w-[420px] h-[420px] rounded-full bg-sky-600/10 blur-[130px] pointer-events-none"></div>
+
+  <!-- ======================================================
+       TOPBAR ADMIN CONSOLE (Sticky)
+  ====================================================== -->
+  <header class="sticky top-0 z-40 bg-abyss/90 backdrop-blur-md border-b border-frost/15">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <a href="{{ url_for('admin_dashboard') }}" class="w-10 h-10 rounded-xl bg-cobalt border border-ice/40 flex items-center justify-center text-ice shrink-0 relative hover:bg-ice hover:text-abyss transition">
+          <i data-lucide="terminal" class="w-5 h-5"></i>
+          <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-abyss animate-pulse"></span>
+        </a>
+        <div class="leading-tight min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Nusa<span class="text-ice">Byte</span></span>
+            <span class="hidden sm:inline font-mono text-[10px] tracking-[0.18em] px-2 py-0.5 rounded-full bg-cobalt border border-ice/30 text-ice uppercase">CMS v2</span>
+          </div>
+          <p class="font-mono text-[10px] tracking-[0.16em] text-frost/65 uppercase truncate">
+            ADMIN: {{ session.get('admin_username', 'admin') }} &bull; STRUCTURED LOGGING ACTIVE
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" onclick="switchTab('logs')"
+                class="hidden md:inline-flex items-center gap-2 bg-cobalt/80 hover:bg-sapphire border border-frost/20 hover:border-ice/50 text-frost text-xs font-mono px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-ice animate-pulse"></span>
+          Logs ({{ recent_logs|length }})
         </button>
-      </form>
-    </div>
-  </div>
-</section>
 
-<div class="max-w-7xl mx-auto px-6 py-10 space-y-10">
-  <!-- Ringkasan Angka -->
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-    <div class="bg-white border border-slate-200 rounded-2xl p-6 flex items-center justify-between">
-      <div>
-        <p class="text-xs font-bold text-slate-500 uppercase">Total Kategori</p>
-        <p class="text-3xl font-extrabold text-navy-900 mt-1">{{ categories|length }}</p>
-      </div>
-      <div class="w-12 h-12 rounded-xl bg-skybrand-400/15 text-skybrand-600 flex items-center justify-center">
-        <i data-lucide="layers" class="w-6 h-6"></i>
-      </div>
-    </div>
+        <a href="{{ url_for('index') }}" target="_blank"
+           class="inline-flex items-center gap-2 bg-cobalt/80 hover:bg-sapphire border border-frost/25 hover:border-ice/50 text-slate-100 text-xs sm:text-sm font-semibold px-3.5 sm:px-4 py-2.5 rounded-xl transition">
+          <i data-lucide="external-link" class="w-4 h-4 text-ice"></i>
+          <span class="hidden sm:inline">Lihat Situs</span>
+        </a>
 
-    <div class="bg-white border border-slate-200 rounded-2xl p-6 flex items-center justify-between">
-      <div>
-        <p class="text-xs font-bold text-slate-500 uppercase">Total Portofolio</p>
-        <p class="text-3xl font-extrabold text-navy-900 mt-1">{{ portfolios|length }}</p>
-      </div>
-      <div class="w-12 h-12 rounded-xl bg-navy-900 text-skybrand-400 flex items-center justify-center">
-        <i data-lucide="briefcase" class="w-6 h-6"></i>
+        <form method="POST" action="{{ url_for('admin_logout') }}">
+          <button type="submit"
+                  class="inline-flex items-center gap-2 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs sm:text-sm font-semibold px-3.5 sm:px-4 py-2.5 rounded-xl transition cursor-pointer">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </form>
       </div>
     </div>
+  </header>
 
-    <div class="bg-white border border-slate-200 rounded-2xl p-6 flex items-center justify-between">
-      <div>
-        <p class="text-xs font-bold text-slate-500 uppercase">Total Artikel SEO</p>
-        <p class="text-3xl font-extrabold text-navy-900 mt-1">{{ articles|length }}</p>
+  <div class="relative max-w-7xl mx-auto px-6 py-10 space-y-10">
+
+    <!-- ======================================================
+         HERO HEADER + KPI STRIP (Monograph Style)
+    ====================================================== -->
+    <section class="border-b border-frost/15 pb-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="font-mono text-xs tracking-[0.22em] text-ice uppercase mb-2">
+            // Pusat Kendali Konten &amp; Observability
+          </p>
+          <h1 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+            Kelola setiap
+            <span class="font-serif italic font-normal text-frost">coretan &amp; produksi</span>
+            dari satu papan.
+          </h1>
+        </div>
+        <span class="font-hand text-2xl text-frost/85 -rotate-1 inline-block">
+          sinkron langsung ke database &amp; Loki logs
+        </span>
       </div>
-      <div class="w-12 h-12 rounded-xl bg-skybrand-400/15 text-skybrand-600 flex items-center justify-center">
-        <i data-lucide="file-text" class="w-6 h-6"></i>
-      </div>
-    </div>
-  </div>
 
-  <!-- Tab Navigasi Admin -->
-  <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
-    <button type="button" onclick="switchTab('portfolio')" id="tab-btn-portfolio"
-            class="tab-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-navy-900 text-skybrand-400 transition">
-      <i data-lucide="briefcase" class="w-4 h-4"></i> Kelola Portofolio
-    </button>
-    <button type="button" onclick="switchTab('article')" id="tab-btn-article"
-            class="tab-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
-      <i data-lucide="file-text" class="w-4 h-4"></i> Kelola Artikel SEO
-    </button>
-    <button type="button" onclick="switchTab('category')" id="tab-btn-category"
-            class="tab-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
-      <i data-lucide="layers" class="w-4 h-4"></i> Kelola Kategori
-    </button>
-  </div>
-
-  <!-- ====================================================== -->
-  <!-- TAB 1: PORTOFOLIO -->
-  <!-- ====================================================== -->
-  <div id="tab-portfolio" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-8">
-    <!-- Form Tambah Portofolio -->
-    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 h-fit">
-      <h2 class="text-lg font-extrabold text-navy-900 mb-5 flex items-center gap-2">
-        <i data-lucide="plus-circle" class="w-5 h-5 text-skybrand-600"></i> Tambah Portofolio Baru
-      </h2>
-
-      <form method="POST" action="{{ url_for('add_portfolio') }}" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Judul Proyek *</label>
-          <input type="text" name="title" required placeholder="Misal: Sistem Kasir Multi-Cabang"
-                 class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori *</label>
-            <select name="category_id" required
-                    class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-skybrand-500">
-              {% for cat in categories %}
-              <option value="{{ cat.id }}">{{ cat.name }}</option>
-              {% endfor %}
-            </select>
+      <!-- KPI Grid 5 Kolom -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <button type="button" onclick="switchTab('portfolio')"
+                class="text-left group bg-midnight/90 hover:bg-cobalt border border-frost/20 hover:border-ice rounded-2xl p-5 transition cursor-pointer">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-frost/65">Portofolio</span>
+            <i data-lucide="briefcase" class="w-4 h-4 text-ice"></i>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Klien</label>
-            <input type="text" name="client_name" placeholder="PT Contoh / Internal"
-                   class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Ringkasan Singkat *</label>
-          <textarea name="summary" rows="2" required placeholder="Deskripsi singkat untuk kartu portofolio..."
-                    class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500"></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Masalah / Tantangan Klien</label>
-          <textarea name="problem" rows="2" placeholder="Apa kendala utama sebelumnya?"
-                    class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500"></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Solusi Teknis</label>
-          <textarea name="solution" rows="2" placeholder="Bagaimana arsitektur & solusinya?"
-                    class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500"></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Dampak / Hasil</label>
-          <input type="text" name="result_impact" placeholder="Misal: Efisiensi naik 40% dalam 2 bulan"
-                 class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Tech Stack (pisahkan dengan koma)</label>
-          <input type="text" name="tech_stack" placeholder="Python, Flask, PostgreSQL, Docker"
-                 class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">URL Gambar</label>
-            <input type="url" name="image_url" placeholder="https://..."
-                   class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">URL Live Demo</label>
-            <input type="url" name="demo_url" placeholder="https://..."
-                   class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-          </div>
-        </div>
-
-        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer pt-1">
-          <input type="checkbox" name="is_featured" checked class="w-4 h-4 accent-skybrand-500">
-          Tampilkan sebagai Portofolio Unggulan
-        </label>
-
-        <button type="submit"
-                class="w-full bg-skybrand-500 hover:bg-skybrand-400 text-navy-950 font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 transition">
-          <i data-lucide="save" class="w-4 h-4"></i> Simpan Portofolio
+          <p class="font-mono text-3xl font-extrabold text-white">{{ portfolios|length }}<span class="text-ice text-xl">+</span></p>
+          <p class="text-xs text-mist/80 mt-1">{{ portfolios|selectattr('is_featured')|list|length }} unggulan tampil</p>
         </button>
-      </form>
-    </div>
 
-    <!-- Daftar Portofolio -->
-    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6">
-      <h2 class="text-lg font-extrabold text-navy-900 mb-5">Daftar Portofolio ({{ portfolios|length }})</h2>
+        <button type="button" onclick="switchTab('article')"
+                class="text-left group bg-midnight/90 hover:bg-cobalt border border-frost/20 hover:border-ice rounded-2xl p-5 transition cursor-pointer">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-frost/65">Monograph</span>
+            <i data-lucide="file-text" class="w-4 h-4 text-ice"></i>
+          </div>
+          <p class="font-mono text-3xl font-extrabold text-white">{{ articles|length }}</p>
+          <p class="text-xs text-mist/80 mt-1">{{ articles|selectattr('is_published')|list|length }} terbit di sitemap</p>
+        </button>
 
-      {% if portfolios %}
-      <div class="space-y-4">
-        {% for item in portfolios %}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-slate-50">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2 mb-1">
-              <span class="text-xs font-bold bg-navy-900 text-skybrand-400 px-2.5 py-0.5 rounded-full">
-                {{ item.category.name }}
-              </span>
-              {% if item.is_featured %}
-              <span class="text-xs font-bold bg-skybrand-400/20 text-skybrand-700 px-2.5 py-0.5 rounded-full">
-                Unggulan
-              </span>
+        <button type="button" onclick="switchTab('service')"
+                class="text-left group bg-midnight/90 hover:bg-cobalt border border-frost/20 hover:border-ice rounded-2xl p-5 transition cursor-pointer">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-frost/65">Layanan</span>
+            <i data-lucide="code-2" class="w-4 h-4 text-ice"></i>
+          </div>
+          <p class="font-mono text-3xl font-extrabold text-white">{{ services|length }}</p>
+          <p class="text-xs text-mist/80 mt-1">{{ categories|length }} kategori &bull; {{ process_steps|length }} step</p>
+        </button>
+
+        <button type="button" onclick="switchTab('testimonial')"
+                class="text-left group bg-midnight/90 hover:bg-cobalt border border-frost/20 hover:border-ice rounded-2xl p-5 transition cursor-pointer">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-frost/65">Social Proof</span>
+            <i data-lucide="quote" class="w-4 h-4 text-ice"></i>
+          </div>
+          <p class="font-mono text-3xl font-extrabold text-white">{{ testimonials|length }}</p>
+          <p class="text-xs text-mist/80 mt-1">{{ client_logos|length }} logo klien aktif</p>
+        </button>
+
+        <button type="button" onclick="switchTab('consultation')"
+                class="col-span-2 lg:col-span-1 text-left group bg-midnight/90 hover:bg-cobalt border {{ 'border-ice/60 shadow-lg shadow-ice/10' if unread_consultations > 0 else 'border-frost/20' }} hover:border-ice rounded-2xl p-5 transition cursor-pointer">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-frost/65">Leads Masuk</span>
+            <i data-lucide="inbox" class="w-4 h-4 {{ 'text-ice animate-bounce' if unread_consultations > 0 else 'text-ice' }}"></i>
+          </div>
+          <p class="font-mono text-3xl font-extrabold text-white">{{ consultations|length }}</p>
+          <p class="text-xs {{ 'text-ice font-semibold' if unread_consultations > 0 else 'text-mist/80' }} mt-1">
+            {{ unread_consultations }} belum dibaca
+          </p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         TAB NAVIGATION PILLS (Selaras dengan Tab Layanan index)
+    ====================================================== -->
+    <nav class="flex gap-2.5 overflow-x-auto no-scrollbar pb-2" aria-label="Navigasi Admin">
+      {% for key, icon, label, badge in tab_items %}
+      {% set is_active = (current_tab == key) %}
+      <button type="button"
+              onclick="switchTab('{{ key }}')"
+              id="tab-btn-{{ key }}"
+              data-tab-key="{{ key }}"
+              class="tab-btn shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer {{ 'bg-ice text-abyss shadow-lg shadow-ice/20' if is_active else 'bg-midnight/85 border border-frost/20 text-mist hover:border-ice hover:text-white' }}">
+        <i data-lucide="{{ icon }}" class="w-4 h-4"></i>
+        <span>{{ label }}</span>
+        {% if badge is not none %}
+        <span class="tab-badge font-mono text-[10px] px-2 py-0.5 rounded-full {{ 'bg-abyss/20 text-abyss' if is_active else ('bg-ice text-abyss font-extrabold' if (key == 'consultation' and badge > 0) else 'bg-cobalt text-frost') }}">
+          {{ badge }}
+        </span>
+        {% endif %}
+      </button>
+      {% endfor %}
+    </nav>
+
+    <!-- ======================================================
+         TAB 1: PORTOFOLIO HIGHLIGHT
+    ====================================================== -->
+    <div id="tab-portfolio" class="tab-panel {{ '' if current_tab == 'portfolio' else 'hidden' }} grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-5 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b border-frost/10">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-ice"></i> Tambah Karya Baru
+          </h2>
+          <span class="font-mono text-[10px] text-frost/60">CASE STUDY</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('add_portfolio') }}" class="space-y-4">
+          <div>
+            <label class="admin-label">Judul Proyek *</label>
+            <input type="text" name="title" required placeholder="Misal: DeployIn — Auto-Deploy VPS" class="admin-input">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Kategori *</label>
+              <select name="category_id" required class="admin-input">
+                {% for cat in categories %}
+                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="admin-label">Badge Label</label>
+              <input type="text" name="badge_label" value="CASE STUDY" placeholder="DEVOPS AUTOMATION" class="admin-input">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Nama Klien</label>
+              <input type="text" name="client_name" placeholder="Enterprise / Internal" class="admin-input">
+            </div>
+            <div>
+              <label class="admin-label">Catatan Tangan (Foto)</label>
+              <input type="text" name="hand_note" placeholder="rilis 30 mnt → 2 mnt!" class="admin-input font-hand text-base">
+            </div>
+          </div>
+
+          <div>
+            <label class="admin-label">Ringkasan Singkat *</label>
+            <textarea name="summary" rows="2" required placeholder="Deskripsi untuk kartu carousel highlight..." class="admin-input"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Masalah Klien</label>
+              <textarea name="problem" rows="2" placeholder="Kendala utama..." class="admin-input"></textarea>
+            </div>
+            <div>
+              <label class="admin-label">Solusi Teknis</label>
+              <textarea name="solution" rows="2" placeholder="Arsitektur & pendekatan..." class="admin-input"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label class="admin-label">Dampak / Hasil</label>
+            <input type="text" name="result_impact" placeholder="Misal: 15x lebih cepat rilis" class="admin-input">
+          </div>
+
+          <div>
+            <label class="admin-label">Tech Stack (pisahkan koma)</label>
+            <input type="text" name="tech_stack" placeholder="Python, Flask, Nginx, Grafana Loki" class="admin-input">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">URL Gambar</label>
+              <input type="text" name="image_url" placeholder="https://... atau /static/..." class="admin-input">
+            </div>
+            <div>
+              <label class="admin-label">URL Live Demo</label>
+              <input type="text" name="demo_url" placeholder="https://... atau #" class="admin-input">
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-sm text-mist cursor-pointer pt-1">
+            <input type="checkbox" name="is_featured" checked class="w-4 h-4 accent-sky-400">
+            <span>Tampilkan sebagai karya unggulan (Highlight)</span>
+          </label>
+
+          <button type="submit"
+                  class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-ice/20 cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i> Simpan Portofolio
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-7 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b border-frost/10">
+          <h2 class="text-lg font-extrabold text-white">Daftar Portofolio ({{ portfolios|length }})</h2>
+          <span class="font-hand text-xl text-frost/80">highlight karya terpilih</span>
+        </div>
+
+        {% if portfolios %}
+        <div class="space-y-4">
+          {% for item in portfolios %}
+          <div class="p-4 rounded-xl bg-abyss/85 border border-frost/15 hover:border-ice/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-cobalt border border-ice/35 text-ice">
+                  {{ item.badge_label or 'CASE STUDY' }}
+                </span>
+                <span class="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-sapphire text-frost/90">
+                  {{ item.category.name }}
+                </span>
+                {% if item.is_featured %}
+                <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
+                  UNGGULAN
+                </span>
+                {% endif %}
+              </div>
+              <h3 class="font-bold text-white text-base truncate">{{ item.title }}</h3>
+              <p class="font-mono text-[11px] text-frost/60 truncate">
+                {{ item.client_name }} &bull; /portfolio/{{ item.slug }}
+                {% if item.result_impact %}&bull; <span class="text-ice">{{ item.result_impact }}</span>{% endif %}
+              </p>
+              {% if item.hand_note %}
+              <p class="font-hand text-base text-frost/80">&ldquo;{{ item.hand_note }}&rdquo;</p>
               {% endif %}
             </div>
-            <h3 class="font-bold text-navy-900 truncate">{{ item.title }}</h3>
-            <p class="text-xs text-slate-500 truncate">{{ item.client_name }} &bull; {{ item.slug }}</p>
-          </div>
 
-          <div class="flex items-center gap-2 shrink-0">
-            <a href="{{ url_for('portfolio_detail', slug=item.slug) }}" target="_blank"
-               class="p-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-skybrand-600 transition" title="Lihat">
-              <i data-lucide="eye" class="w-4 h-4"></i>
-            </a>
-            <form method="POST" action="{{ url_for('delete_portfolio', port_id=item.id) }}"
-                  onsubmit="return confirmDelete(event, 'Hapus portofolio {{ item.title|escape }}?')">
-              <button type="submit"
-                      class="p-2 rounded-lg bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 transition" title="Hapus">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </form>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="{{ url_for('portfolio_detail', slug=item.slug) }}" target="_blank"
+                 class="p-2 rounded-lg bg-cobalt border border-frost/20 text-frost hover:text-white hover:border-ice transition" title="Lihat Detail">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </a>
+              <form method="POST" action="{{ url_for('toggle_portfolio_featured', port_id=item.id) }}">
+                <button type="submit"
+                        class="p-2 rounded-lg border transition cursor-pointer {{ 'bg-amber-500/15 border-amber-400/35 text-amber-300 hover:bg-amber-500/25' if item.is_featured else 'bg-cobalt border-frost/20 text-mist hover:text-white hover:border-ice' }}"
+                        title="{{ 'Turunkan dari unggulan' if item.is_featured else 'Jadikan unggulan' }}">
+                  <i data-lucide="star" class="w-4 h-4"></i>
+                </button>
+              </form>
+              <form method="POST" action="{{ url_for('delete_portfolio', port_id=item.id) }}"
+                    data-confirm="Hapus portofolio '{{ item.title }}'?"
+                    onsubmit="return confirmDelete(event)">
+                <button type="submit"
+                        class="p-2 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 hover:bg-rose-500/25 transition cursor-pointer" title="Hapus">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </form>
+            </div>
           </div>
+          {% endfor %}
         </div>
-        {% endfor %}
+        {% else %}
+        <p class="text-sm text-mist/70 py-10 text-center">Belum ada portofolio.</p>
+        {% endif %}
       </div>
-      {% else %}
-      <p class="text-sm text-slate-500 py-8 text-center">Belum ada portofolio.</p>
-      {% endif %}
-    </div>
-  </div>
-
-  <!-- ====================================================== -->
-  <!-- TAB 2: ARTIKEL SEO -->
-  <!-- ====================================================== -->
-  <div id="tab-article" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-8">
-    <!-- Form Tambah Artikel -->
-    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 h-fit">
-      <h2 class="text-lg font-extrabold text-navy-900 mb-5 flex items-center gap-2">
-        <i data-lucide="pen-tool" class="w-5 h-5 text-skybrand-600"></i> Tulis Artikel SEO Baru
-      </h2>
-
-      <form method="POST" action="{{ url_for('add_article') }}" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Judul Artikel (H1) *</label>
-          <input type="text" name="title" required placeholder="Misal: Cara Optimasi Query SQLite & PostgreSQL"
-                 class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Meta Description (SEO) *</label>
-          <textarea name="meta_description" rows="2" required maxlength="300"
-                    placeholder="Ringkasan 140–160 karakter yang muncul di hasil pencarian Google..."
-                    class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500"></textarea>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Topik</label>
-            <input type="text" name="topic" value="Engineering" placeholder="AI Automation / DevOps"
-                   class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Penulis</label>
-            <input type="text" name="author" value="Engineering Team"
-                   class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">URL Gambar Sampul</label>
-          <input type="url" name="cover_url" placeholder="https://..."
-                 class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Isi Artikel *</label>
-          <textarea name="content" rows="7" required placeholder="Tulis isi artikel teknis di sini..."
-                    class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500"></textarea>
-        </div>
-
-        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer pt-1">
-          <input type="checkbox" name="is_published" checked class="w-4 h-4 accent-skybrand-500">
-          Langsung publikasikan (muncul di sitemap.xml)
-        </label>
-
-        <button type="submit"
-                class="w-full bg-skybrand-500 hover:bg-skybrand-400 text-navy-950 font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 transition">
-          <i data-lucide="send" class="w-4 h-4"></i> Simpan Artikel
-        </button>
-      </form>
     </div>
 
-    <!-- Daftar Artikel -->
-    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6">
-      <h2 class="text-lg font-extrabold text-navy-900 mb-5">Daftar Artikel ({{ articles|length }})</h2>
+    <!-- ======================================================
+         TAB 2: ARTIKEL MONOGRAPH (SEO)
+    ====================================================== -->
+    <div id="tab-article" class="tab-panel {{ '' if current_tab == 'article' else 'hidden' }} grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-5 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b border-frost/10">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="pen-tool" class="w-5 h-5 text-ice"></i> Tulis Monograph Baru
+          </h2>
+          <span class="font-mono text-[10px] text-frost/60">SEO READY</span>
+        </div>
 
-      {% if articles %}
-      <div class="space-y-4">
-        {% for art in articles %}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-slate-50">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2 mb-1">
-              <span class="text-xs font-bold bg-skybrand-400/20 text-skybrand-700 px-2.5 py-0.5 rounded-full">
-                {{ art.topic }}
-              </span>
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full {{ 'bg-emerald-100 text-emerald-700' if art.is_published else 'bg-amber-100 text-amber-700' }}">
-                {{ 'Published' if art.is_published else 'Draft' }}
-              </span>
+        <form method="POST" action="{{ url_for('add_article') }}" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Nomor Issue</label>
+              <input type="text" name="issue_number" value="ISSUE #15" placeholder="ISSUE #15" class="admin-input font-mono">
             </div>
-            <h3 class="font-bold text-navy-900 truncate">{{ art.title }}</h3>
-            <p class="text-xs text-slate-500 truncate">{{ art.created_at.strftime('%d %b %Y') }} &bull; /articles/{{ art.slug }}</p>
+            <div>
+              <label class="admin-label">Waktu Baca</label>
+              <input type="text" name="read_time" value="5 MNT BACA" placeholder="6 MNT BACA" class="admin-input font-mono">
+            </div>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
-            {% if art.is_published %}
-            <a href="{{ url_for('article_detail', slug=art.slug) }}" target="_blank"
-               class="p-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-skybrand-600 transition" title="Lihat">
-              <i data-lucide="eye" class="w-4 h-4"></i>
-            </a>
-            {% endif %}
-            <form method="POST" action="{{ url_for('toggle_article', art_id=art.id) }}">
-              <button type="submit"
-                      class="p-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-navy-900 transition"
-                      title="{{ 'Jadikan Draft' if art.is_published else 'Publikasikan' }}">
-                <i data-lucide="{{ 'eye-off' if art.is_published else 'globe' }}" class="w-4 h-4"></i>
-              </button>
-            </form>
-            <form method="POST" action="{{ url_for('delete_article', art_id=art.id) }}"
-                  onsubmit="return confirmDelete(event, 'Hapus artikel {{ art.title|escape }}?')">
-              <button type="submit"
-                      class="p-2 rounded-lg bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 transition" title="Hapus">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </form>
+          <div>
+            <label class="admin-label">Judul Artikel (H1) *</label>
+            <input type="text" name="title" required placeholder="Misal: Arsitektur RAG Aman untuk Perusahaan" class="admin-input">
           </div>
-        </div>
-        {% endfor %}
+
+          <div>
+            <label class="admin-label">Meta Description (SEO) *</label>
+            <textarea name="meta_description" rows="2" required maxlength="300"
+                      placeholder="Ringkasan 140–160 karakter untuk hasil pencarian Google..." class="admin-input"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Topik</label>
+              <input type="text" name="topic" value="ENGINEERING" placeholder="AI & RAG / DEVOPS" class="admin-input">
+            </div>
+            <div>
+              <label class="admin-label">Penulis</label>
+              <input type="text" name="author" value="Engineering Team" class="admin-input">
+            </div>
+          </div>
+
+          <div>
+            <label class="admin-label">URL Gambar Sampul</label>
+            <input type="text" name="cover_url" placeholder="https://... atau /static/..." class="admin-input">
+          </div>
+
+          <div>
+            <label class="admin-label">Isi Artikel *</label>
+            <textarea name="content" rows="7" required placeholder="Tulis dokumentasi atau bedah kasus teknis..." class="admin-input"></textarea>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-sm text-mist cursor-pointer pt-1">
+            <input type="checkbox" name="is_published" checked class="w-4 h-4 accent-sky-400">
+            <span>Langsung publikasikan (masuk ke sitemap.xml)</span>
+          </label>
+
+          <button type="submit"
+                  class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-ice/20 cursor-pointer">
+            <i data-lucide="send" class="w-4 h-4"></i> Simpan Artikel
+          </button>
+        </form>
       </div>
-      {% else %}
-      <p class="text-sm text-slate-500 py-8 text-center">Belum ada artikel.</p>
-      {% endif %}
-    </div>
-  </div>
 
-  <!-- ====================================================== -->
-  <!-- TAB 3: KATEGORI LAYANAN -->
-  <!-- ====================================================== -->
-  <div id="tab-category" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-8">
-    <!-- Form Tambah Kategori -->
-    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 h-fit">
-      <h2 class="text-lg font-extrabold text-navy-900 mb-5 flex items-center gap-2">
-        <i data-lucide="folder-plus" class="w-5 h-5 text-skybrand-600"></i> Tambah Kategori Baru
-      </h2>
-
-      <form method="POST" action="{{ url_for('add_category') }}" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kategori *</label>
-          <input type="text" name="name" required placeholder="Misal: DevOps & Cloud"
-                 class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
+      <div class="lg:col-span-7 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b border-frost/10">
+          <h2 class="text-lg font-extrabold text-white">Arsip Monograph ({{ articles|length }})</h2>
+          <a href="{{ url_for('sitemap') }}" target="_blank" class="font-mono text-[10px] text-ice hover:underline uppercase tracking-widest">
+            sitemap.xml ↗
+          </a>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Singkat</label>
-          <textarea name="description" rows="2" placeholder="Penjelasan singkat layanan untuk kartu di halaman utama..."
-                    class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500"></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Ikon Lucide</label>
-          <input type="text" name="icon_name" value="layers" placeholder="globe, smartphone, monitor, sparkles, server"
-                 class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-skybrand-500">
-          <p class="text-xs text-slate-500 mt-1">Contoh ikon: <code>globe</code>, <code>smartphone</code>, <code>monitor</code>, <code>sparkles</code>, <code>cloud</code>, <code>shield</code>.</p>
-        </div>
-
-        <button type="submit"
-                class="w-full bg-skybrand-500 hover:bg-skybrand-400 text-navy-950 font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 transition">
-          <i data-lucide="plus" class="w-4 h-4"></i> Tambah Kategori
-        </button>
-      </form>
-    </div>
-
-    <!-- Daftar Kategori -->
-    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6">
-      <h2 class="text-lg font-extrabold text-navy-900 mb-5">Daftar Kategori ({{ categories|length }})</h2>
-
-      <div class="space-y-3">
-        {% for cat in categories %}
-        <div class="flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-slate-50">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-lg bg-navy-900 text-skybrand-400 flex items-center justify-center shrink-0">
-              <i data-lucide="{{ cat.icon_name or 'layers' }}" class="w-5 h-5"></i>
+        {% if articles %}
+        <div class="space-y-4">
+          {% for art in articles %}
+          <div class="p-4 rounded-xl bg-abyss/85 border border-frost/15 hover:border-ice/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                <span class="px-2 py-0.5 rounded bg-cobalt border border-frost/20 text-frost">
+                  {{ art.issue_number or 'ISSUE' }}
+                </span>
+                <span class="px-2 py-0.5 rounded bg-sapphire text-ice">{{ art.topic }}</span>
+                <span class="text-mist/70">{{ art.read_time or '5 MNT BACA' }}</span>
+                <span class="px-2.5 py-0.5 rounded-full font-bold {{ 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300' if art.is_published else 'bg-amber-500/15 border border-amber-400/35 text-amber-300' }}">
+                  {{ 'PUBLISHED' if art.is_published else 'DRAFT' }}
+                </span>
+              </div>
+              <h3 class="font-bold text-white truncate">{{ art.title }}</h3>
+              <p class="font-mono text-[11px] text-frost/60 truncate">
+                {{ art.created_at.strftime('%d %b %Y') if art.created_at else '-' }} &bull; /articles/{{ art.slug }}
+              </p>
             </div>
-            <div class="min-w-0">
-              <h3 class="font-bold text-navy-900 truncate">{{ cat.name }}</h3>
-              <p class="text-xs text-slate-500">{{ cat.portfolios|length }} portofolio &bull; slug: {{ cat.slug }}</p>
+
+            <div class="flex items-center gap-2 shrink-0">
+              {% if art.is_published %}
+              <a href="{{ url_for('article_detail', slug=art.slug) }}" target="_blank"
+                 class="p-2 rounded-lg bg-cobalt border border-frost/20 text-frost hover:text-white hover:border-ice transition" title="Lihat Artikel">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </a>
+              {% endif %}
+              <form method="POST" action="{{ url_for('toggle_article', art_id=art.id) }}">
+                <button type="submit"
+                        class="p-2 rounded-lg bg-cobalt border border-frost/20 text-mist hover:text-white hover:border-ice transition cursor-pointer"
+                        title="{{ 'Jadikan Draft' if art.is_published else 'Publikasikan' }}">
+                  <i data-lucide="{{ 'eye-off' if art.is_published else 'globe' }}" class="w-4 h-4"></i>
+                </button>
+              </form>
+              <form method="POST" action="{{ url_for('delete_article', art_id=art.id) }}"
+                    data-confirm="Hapus artikel '{{ art.title }}'?"
+                    onsubmit="return confirmDelete(event)">
+                <button type="submit"
+                        class="p-2 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 hover:bg-rose-500/25 transition cursor-pointer" title="Hapus">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-mist/70 py-10 text-center">Belum ada artikel.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ======================================================
+         TAB 3: SUB-LAYANAN (DEV-01, MKT-01, APP-01, DST)
+    ====================================================== -->
+    <div id="tab-service" class="tab-panel {{ '' if current_tab == 'service' else 'hidden' }} grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-5 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b border-frost/10">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="plus-square" class="w-5 h-5 text-ice"></i> Tambah Sub-Layanan
+          </h2>
+          <span class="font-mono text-[10px] text-frost/60">TAB 02 INDEX</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('add_service') }}" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Kategori Layanan *</label>
+              <select name="category_id" required class="admin-input">
+                {% for cat in categories %}
+                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="admin-label">Kode Layanan *</label>
+              <input type="text" name="code" required placeholder="DEV-05" class="admin-input font-mono uppercase">
             </div>
           </div>
 
-          <form method="POST" action="{{ url_for('delete_category', cat_id=cat.id) }}"
-                onsubmit="return confirmDelete(event, 'Hapus kategori {{ cat.name|escape }}?')">
+          <div>
+            <label class="admin-label">Judul Layanan *</label>
+            <input type="text" name="title" required placeholder="Misal: Integrasi API & Payment Gateway" class="admin-input">
+          </div>
+
+          <div>
+            <label class="admin-label">Deskripsi *</label>
+            <textarea name="description" rows="3" required placeholder="Penjelasan ringkas manfaat layanan..." class="admin-input"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Ikon Lucide</label>
+              <input type="text" name="icon_name" value="code-2" placeholder="globe, rocket, bot" class="admin-input font-mono">
+            </div>
+            <div>
+              <label class="admin-label">Urutan</label>
+              <input type="number" name="sort_order" value="0" class="admin-input font-mono">
+            </div>
+          </div>
+
+          <button type="submit"
+                  class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-ice/20 cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i> Simpan Sub-Layanan
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-7 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-lg font-extrabold text-white mb-5 pb-3 border-b border-frost/10">Daftar Sub-Layanan ({{ services|length }})</h2>
+
+        {% if services %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {% for item in services %}
+          <div class="p-4 rounded-xl bg-abyss/85 border border-frost/15 hover:border-ice/50 transition flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-lg bg-sapphire border border-ice/30 text-ice flex items-center justify-center shrink-0">
+                    <i data-lucide="{{ item.icon_name or 'code-2' }}" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <span class="block font-mono text-[10px] text-ice font-semibold">{{ item.code }}</span>
+                    <span class="block font-mono text-[10px] text-frost/60">{{ item.category.name }} &bull; #{{ item.sort_order }}</span>
+                  </div>
+                </div>
+                <form method="POST" action="{{ url_for('delete_service', service_id=item.id) }}"
+                      data-confirm="Hapus layanan '{{ item.code }} - {{ item.title }}'?"
+                      onsubmit="return confirmDelete(event)">
+                  <button type="submit" class="p-1.5 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 hover:bg-rose-500/25 transition cursor-pointer" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+              </div>
+              <h3 class="font-bold text-white text-sm mb-1.5">{{ item.title }}</h3>
+              <p class="text-xs text-mist/85 leading-relaxed">{{ item.description }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-mist/70 py-10 text-center">Belum ada sub-layanan.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ======================================================
+         TAB 4: PINBOARD PROSES KERJA (04 / PAKU TEMPEL 3D)
+    ====================================================== -->
+    <div id="tab-process" class="tab-panel {{ '' if current_tab == 'process' else 'hidden' }} space-y-8">
+      <!-- Bingkai Papan Pinboard -->
+      <div class="relative rounded-3xl bg-abyss/85 border-2 border-frost/20 p-6 sm:p-8 shadow-2xl"
+           style="background-image: radial-gradient(rgba(125,211,252,0.09) 1px, transparent 1px); background-size: 22px 22px;">
+        <span class="absolute top-3.5 left-3.5 w-2.5 h-2.5 rounded-full bg-cobalt border border-frost/40"></span>
+        <span class="absolute top-3.5 right-3.5 w-2.5 h-2.5 rounded-full bg-cobalt border border-frost/40"></span>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-8 border-b border-frost/10">
+          <div class="font-mono text-[10px] tracking-[0.2em] text-frost/70 uppercase">
+            BOARD // PINBOARD_PROSES_EDITOR ({{ process_steps|length }} CATATAN)
+          </div>
+          <span class="font-hand text-xl text-ice">ubah langsung isi kertas lalu klik simpan</span>
+        </div>
+
+        {% if process_steps %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {% for step in process_steps %}
+          {% set pin_bg = {
+            'red': 'radial-gradient(circle at 32% 28%, #FCA5A5 0%, #EF4444 38%, #B91C1C 78%, #7F1D1D 100%)',
+            'green': 'radial-gradient(circle at 32% 28%, #86EFAC 0%, #22C55E 40%, #15803D 80%, #14532D 100%)',
+            'yellow': 'radial-gradient(circle at 32% 28%, #FEF08A 0%, #FACC15 42%, #CA8A04 82%, #854D0E 100%)',
+            'blue': 'radial-gradient(circle at 32% 28%, #93C5FD 0%, #3B82F6 40%, #1D4ED8 80%, #1E3A8A 100%)'
+          }.get(step.pin_color, 'radial-gradient(circle at 32% 28%, #FCA5A5 0%, #EF4444 38%, #B91C1C 78%, #7F1D1D 100%)') %}
+
+          <div class="relative bg-cobalt/95 border border-frost/25 rounded-sm p-5 pt-9 shadow-[8px_12px_28px_rgba(2,6,23,0.65)]">
+            <!-- Paku Tempel 3D -->
+            <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-10 pointer-events-none" aria-hidden="true">
+              <span class="absolute top-3 left-2 w-5 h-3.5 rounded-full bg-black/55 blur-[3px] rotate-12"></span>
+              <span class="relative block w-6 h-6 rounded-full border border-black/40 shadow-[inset_-2px_-3px_5px_rgba(0,0,0,0.45),0_4px_8px_rgba(0,0,0,0.5)]"
+                    style="background: {{ pin_bg }};">
+                <span class="absolute top-1 left-1.5 w-1.5 h-1 rounded-full bg-white/80 blur-[0.4px]"></span>
+              </span>
+            </div>
+
+            <form method="POST" action="{{ url_for('update_process_step', step_id=step.id) }}" class="space-y-3">
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label class="admin-label">No.</label>
+                  <input type="text" name="step_number" value="{{ step.step_number }}" class="admin-input font-mono">
+                </div>
+                <div>
+                  <label class="admin-label">Warna Paku</label>
+                  <select name="pin_color" class="admin-input">
+                    {% for c, cname in [('red','Merah'), ('green','Hijau'), ('yellow','Kuning'), ('blue','Biru')] %}
+                    <option value="{{ c }}" {{ 'selected' if step.pin_color == c else '' }}>{{ cname }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label class="admin-label">Urutan</label>
+                  <input type="number" name="sort_order" value="{{ step.sort_order }}" class="admin-input font-mono">
+                </div>
+              </div>
+
+              <div>
+                <label class="admin-label">Judul Tahap</label>
+                <input type="text" name="title" value="{{ step.title }}" class="admin-input font-bold">
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="admin-label">Catatan Tangan</label>
+                  <input type="text" name="hand_note" value="{{ step.hand_note or '' }}" placeholder="bedah masalah" class="admin-input font-hand text-base">
+                </div>
+                <div>
+                  <label class="admin-label">Tag Bawah</label>
+                  <input type="text" name="tag_label" value="{{ step.tag_label or '' }}" placeholder="discovery" class="admin-input font-mono">
+                </div>
+              </div>
+
+              <div>
+                <label class="admin-label">Deskripsi</label>
+                <textarea name="description" rows="2" class="admin-input">{{ step.description }}</textarea>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-dashed border-frost/20">
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 bg-ice hover:bg-frost text-abyss font-bold text-xs px-4 py-2 rounded-lg transition cursor-pointer">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Perubahan
+                </button>
+                <button type="submit"
+                        form="del-step-{{ step.id }}"
+                        class="inline-flex items-center gap-1.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 font-semibold text-xs px-3 py-2 rounded-lg transition cursor-pointer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                </button>
+              </div>
+            </form>
+
+            <!-- Form hapus terpisah (tidak bersarang) -->
+            <form id="del-step-{{ step.id }}"
+                  method="POST"
+                  action="{{ url_for('delete_process_step', step_id=step.id) }}"
+                  data-confirm="Hapus catatan pinboard '{{ step.step_number }} - {{ step.title }}'?"
+                  onsubmit="return confirmDelete(event)"
+                  class="hidden"></form>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-mist/70 py-8 text-center">Belum ada catatan proses kerja.</p>
+        {% endif %}
+      </div>
+
+      <!-- Form Tambah Catatan Pinboard Baru -->
+      <div class="bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <h3 class="text-lg font-extrabold text-white mb-4 flex items-center gap-2">
+          <i data-lucide="pin" class="w-5 h-5 text-ice"></i> Tambah Kertas Tempel Baru
+        </h3>
+        <form method="POST" action="{{ url_for('add_process_step') }}" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div class="md:col-span-2">
+            <label class="admin-label">No. Tahap *</label>
+            <input type="text" name="step_number" required placeholder="05" class="admin-input font-mono">
+          </div>
+          <div class="md:col-span-4">
+            <label class="admin-label">Judul Tahap *</label>
+            <input type="text" name="title" required placeholder="Maintenance & Scaling" class="admin-input">
+          </div>
+          <div class="md:col-span-2">
+            <label class="admin-label">Warna Paku</label>
+            <select name="pin_color" class="admin-input">
+              <option value="red">Merah</option>
+              <option value="green">Hijau</option>
+              <option value="yellow">Kuning</option>
+              <option value="blue">Biru</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="admin-label">Catatan Tangan</label>
+            <input type="text" name="hand_note" placeholder="jaga performa" class="admin-input font-hand text-base">
+          </div>
+          <div class="md:col-span-2">
+            <label class="admin-label">Urutan</label>
+            <input type="number" name="sort_order" value="{{ (process_steps|length) + 1 }}" class="admin-input font-mono">
+          </div>
+          <div class="md:col-span-3">
+            <label class="admin-label">Tag Label</label>
+            <input type="text" name="tag_label" placeholder="support" class="admin-input font-mono">
+          </div>
+          <div class="md:col-span-7">
+            <label class="admin-label">Deskripsi *</label>
+            <input type="text" name="description" required placeholder="Jelaskan apa yang dilakukan di tahap ini..." class="admin-input">
+          </div>
+          <div class="md:col-span-2">
             <button type="submit"
-                    class="p-2 rounded-lg bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 transition" title="Hapus">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i> Tempel
             </button>
-          </form>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ======================================================
+         TAB 5: TESTIMONI KLIEN (05)
+    ====================================================== -->
+    <div id="tab-testimonial" class="tab-panel {{ '' if current_tab == 'testimonial' else 'hidden' }} grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-5 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-lg font-extrabold text-white mb-5 pb-3 border-b border-frost/10 flex items-center gap-2">
+          <i data-lucide="message-square-plus" class="w-5 h-5 text-ice"></i> Tambah Testimoni
+        </h2>
+
+        <form method="POST" action="{{ url_for('add_testimonial') }}" class="space-y-4">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2">
+              <label class="admin-label">Nama Klien *</label>
+              <input type="text" name="client_name" required placeholder="Raka Aditya" class="admin-input">
+            </div>
+            <div>
+              <label class="admin-label">Inisial</label>
+              <input type="text" name="initials" maxlength="5" placeholder="Auto" class="admin-input font-mono uppercase">
+            </div>
+          </div>
+
+          <div>
+            <label class="admin-label">Jabatan &amp; Perusahaan *</label>
+            <input type="text" name="client_role" required placeholder="CTO — Mandala Logistik" class="admin-input">
+          </div>
+
+          <div>
+            <label class="admin-label">Kutipan Testimoni *</label>
+            <textarea name="quote" rows="4" required placeholder="Tulis pengalaman klien bekerja sama dengan tim..." class="admin-input"></textarea>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2">
+              <label class="admin-label">Catatan Tangan</label>
+              <input type="text" name="hand_note" placeholder="waktu rilis turun drastis!" class="admin-input font-hand text-base">
+            </div>
+            <div>
+              <label class="admin-label">Urutan</label>
+              <input type="number" name="sort_order" value="0" class="admin-input font-mono">
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-sm text-mist cursor-pointer">
+            <input type="checkbox" name="is_active" checked class="w-4 h-4 accent-sky-400">
+            <span>Aktif (tampil di carousel testimoni)</span>
+          </label>
+
+          <button type="submit"
+                  class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-ice/20 cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i> Simpan Testimoni
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-7 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-lg font-extrabold text-white mb-5 pb-3 border-b border-frost/10">Daftar Testimoni ({{ testimonials|length }})</h2>
+
+        {% if testimonials %}
+        <div class="space-y-4">
+          {% for t in testimonials %}
+          <div class="p-5 rounded-xl bg-abyss/85 border border-frost/15 hover:border-ice/50 transition space-y-3">
+            <p class="font-serif italic text-lg text-white leading-snug">&ldquo;{{ t.quote }}&rdquo;</p>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-frost/10">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-sapphire border border-ice/40 flex items-center justify-center font-mono font-bold text-xs text-ice shrink-0">
+                  {{ t.initials }}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-white">{{ t.client_name }}</span>
+                    <span class="font-mono text-[9px] px-2 py-0.5 rounded-full {{ 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30' if t.is_active else 'bg-slate-600/20 text-slate-400 border border-slate-500/30' }}">
+                      {{ 'AKTIF' if t.is_active else 'NONAKTIF' }}
+                    </span>
+                  </div>
+                  <p class="font-mono text-[11px] text-frost/70">{{ t.client_role }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                {% if t.hand_note %}
+                <span class="hidden sm:inline font-hand text-lg text-ice mr-2">{{ t.hand_note }}</span>
+                {% endif %}
+                <form method="POST" action="{{ url_for('toggle_testimonial', testi_id=t.id) }}">
+                  <button type="submit" class="p-2 rounded-lg bg-cobalt border border-frost/20 text-mist hover:text-white hover:border-ice transition cursor-pointer"
+                          title="{{ 'Sembunyikan' if t.is_active else 'Tampilkan' }}">
+                    <i data-lucide="{{ 'eye-off' if t.is_active else 'eye' }}" class="w-4 h-4"></i>
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('delete_testimonial', testi_id=t.id) }}"
+                      data-confirm="Hapus testimoni dari '{{ t.client_name }}'?"
+                      onsubmit="return confirmDelete(event)">
+                  <button type="submit" class="p-2 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 hover:bg-rose-500/25 transition cursor-pointer" title="Hapus">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-mist/70 py-10 text-center">Belum ada testimoni.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ======================================================
+         TAB 6: LOGO KLIEN (MARQUEE)
+    ====================================================== -->
+    <div id="tab-client" class="tab-panel {{ '' if current_tab == 'client' else 'hidden' }} grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-5 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-lg font-extrabold text-white mb-5 pb-3 border-b border-frost/10 flex items-center gap-2">
+          <i data-lucide="building-2" class="w-5 h-5 text-ice"></i> Tambah Logo Klien
+        </h2>
+
+        <form method="POST" action="{{ url_for('add_client_logo') }}" class="space-y-4">
+          <div>
+            <label class="admin-label">Nama Perusahaan / Klien *</label>
+            <input type="text" name="name" required placeholder="Misal: Mandala Logistik" class="admin-input">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Ikon Lucide</label>
+              <input type="text" name="icon_name" value="hexagon" placeholder="hexagon, layers, zap" class="admin-input font-mono">
+            </div>
+            <div>
+              <label class="admin-label">Urutan</label>
+              <input type="number" name="sort_order" value="0" class="admin-input font-mono">
+            </div>
+          </div>
+          <button type="submit"
+                  class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-ice/20 cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i> Tambahkan ke Marquee
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-7 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b border-frost/10">
+          <h2 class="text-lg font-extrabold text-white">Preview Marquee ({{ client_logos|length }})</h2>
+          <span class="font-mono text-[10px] text-frost/60">DIUJI &amp; DIPERCAYA</span>
+        </div>
+
+        {% if client_logos %}
+        <div class="flex flex-wrap gap-3">
+          {% for logo in client_logos %}
+          <div class="inline-flex items-center gap-3 px-4 py-3 rounded-xl bg-abyss/90 border border-frost/20 hover:border-ice/50 transition">
+            <i data-lucide="{{ logo.icon_name or 'hexagon' }}" class="w-5 h-5 text-ice"></i>
+            <div>
+              <span class="block font-bold text-sm text-white leading-tight">{{ logo.name }}</span>
+              <span class="block font-mono text-[10px] text-frost/55">#{{ logo.sort_order }} &bull; {{ logo.icon_name }}</span>
+            </div>
+            <form method="POST" action="{{ url_for('delete_client_logo', client_id=logo.id) }}"
+                  data-confirm="Hapus logo klien '{{ logo.name }}'?"
+                  onsubmit="return confirmDelete(event)">
+              <button type="submit" class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-rose-300 transition cursor-pointer" title="Hapus">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-mist/70 py-10 text-center">Belum ada logo klien.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ======================================================
+         TAB 7: KATEGORI UTAMA + SKETSA GEMINI (BLUEPRINT)
+    ====================================================== -->
+    <div id="tab-category" class="tab-panel {{ '' if current_tab == 'category' else 'hidden' }} grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- PANEL KIRI: FORM TAMBAH / EDIT + GENERATOR SKETSA GEMINI -->
+      <div class="lg:col-span-5 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-5 pb-3 border-b border-frost/10">
+          <h2 id="cat-form-heading" class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="folder-plus" class="w-5 h-5 text-ice"></i>
+            <span id="cat-form-title">Tambah Kategori Utama</span>
+          </h2>
+          <button type="button" id="cat-btn-cancel-edit" onclick="resetCategoryForm()"
+                  class="hidden font-mono text-[10px] px-2.5 py-1 rounded-full bg-cobalt hover:bg-sapphire border border-frost/25 text-frost transition cursor-pointer">
+            Batal Edit
+          </button>
+        </div>
+
+        <form id="category-form" method="POST" action="{{ url_for('add_category') }}" class="space-y-4">
+          <!-- Field tersembunyi hasil generate/edit SVG yang sudah disanitasi -->
+          <input type="hidden" name="sketch_svg" id="cat-sketch-svg" value="">
+
+          <div>
+            <label class="admin-label">Nama Kategori *</label>
+            <input type="text" name="name" id="cat-name" required placeholder="Misal: DevOps & Cloud" class="admin-input">
+          </div>
+
+          <div>
+            <label class="admin-label">Deskripsi Singkat</label>
+            <textarea name="description" id="cat-description" rows="2" placeholder="Ringkasan kategori layanan..." class="admin-input"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="admin-label">Ikon Lucide</label>
+              <input type="text" name="icon_name" id="cat-icon" value="layers" placeholder="code-2, trending-up" class="admin-input font-mono">
+            </div>
+            <div>
+              <label class="admin-label">Urutan</label>
+              <input type="number" name="sort_order" id="cat-sort-order" value="0" class="admin-input font-mono">
+            </div>
+          </div>
+
+          <!-- BAGIAN PROMPT & GENERATOR SKETSA VIA GEMINI (BACKEND) -->
+          <div class="pt-4 mt-2 border-t border-frost/15 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="admin-label mb-0 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-ice"></i> Prompt Sketsa (Gemini)
+              </label>
+              <span class="font-mono text-[9px] px-2 py-0.5 rounded bg-cobalt border border-ice/30 text-ice uppercase">
+                SVG Only
+              </span>
+            </div>
+
+            <textarea name="sketch_prompt" id="cat-sketch-prompt" rows="3" maxlength="600"
+                      placeholder="Contoh: Wireframe dashboard server dengan grafik uptime naik, garis koneksi ke kotak database dan shield security."
+                      class="admin-input"></textarea>
+
+            <p class="text-[11px] text-mist/70 leading-snug">
+              Diproses melalui server (<code class="font-mono text-frost">app.py</code>). Aturan ketat aktif: hanya menerima deskripsi sketsa/wireframe diagram—permintaan di luar sketsa akan ditolak.
+            </p>
+
+            <div class="flex items-center gap-2">
+              <button type="button" id="cat-btn-generate" onclick="generateCategorySketch()"
+                      class="flex-1 inline-flex items-center justify-center gap-2 bg-sapphire hover:bg-ice hover:text-abyss border border-ice/45 text-ice font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                <span id="cat-btn-generate-text">Generate Sketsa (Gemini)</span>
+              </button>
+              <button type="button" onclick="clearCategorySketch()"
+                      class="p-2.5 rounded-xl bg-cobalt hover:bg-rose-500/20 border border-frost/20 hover:border-rose-400/40 text-frost/80 hover:text-rose-200 transition cursor-pointer"
+                      title="Kosongkan Sketsa">
+                <i data-lucide="eraser" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Box status / pesan error / penolakan aturan -->
+            <div id="cat-sketch-status" class="hidden rounded-xl px-3.5 py-2.5 text-xs border leading-relaxed"></div>
+
+            <!-- LIVE PREVIEW KARTU SKETSA (Selaras dengan panel kanan #layanan) -->
+            <div class="bg-abyss/90 border border-frost/25 rounded-2xl p-5">
+              <div class="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-widest text-frost/60 mb-4 border-b border-frost/10 pb-2.5">
+                <span id="cat-preview-label" class="truncate">SKETCH / BLUEPRINT</span>
+                <span id="cat-preview-badge" class="text-ice shrink-0">HAND-DRAWN</span>
+              </div>
+
+              <div id="cat-preview-svg" class="min-h-[160px] flex items-center justify-center"></div>
+
+              <p id="cat-preview-quote" class="font-hand text-xl text-frost mt-4 leading-snug">
+                &ldquo;Kutipan coretan kategori akan tampil di sini.&rdquo;
+              </p>
+
+              <div class="mt-4 w-full bg-ice/15 border border-ice/40 text-ice font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 pointer-events-none select-none">
+                <span id="cat-preview-cta">Diskusikan Kebutuhan Anda</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </div>
+            </div>
+
+            <!-- Metadata Kartu Sketsa (Bisa diedit manual & sinkron live) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="admin-label">Label Header Sketsa</label>
+                <input type="text" name="sketch_label" id="cat-sketch-label" value="SKETCH / BLUEPRINT"
+                       maxlength="80" oninput="syncCategoryPreviewMeta()" class="admin-input font-mono text-xs uppercase">
+              </div>
+              <div>
+                <label class="admin-label">Badge Kanan</label>
+                <input type="text" name="sketch_badge" id="cat-sketch-badge" value="HAND-DRAWN"
+                       maxlength="40" oninput="syncCategoryPreviewMeta()" class="admin-input font-mono text-xs uppercase">
+              </div>
+            </div>
+
+            <div>
+              <label class="admin-label">Kutipan Coretan (Font Hand)</label>
+              <textarea name="sketch_quote" id="cat-sketch-quote" rows="2" maxlength="300"
+                        oninput="syncCategoryPreviewMeta()"
+                        placeholder="Kalimat singkat di bawah sketsa..." class="admin-input font-hand text-base"></textarea>
+            </div>
+
+            <div>
+              <label class="admin-label">Teks Tombol CTA</label>
+              <input type="text" name="cta_label" id="cat-cta-label" value="Diskusikan Kebutuhan Anda"
+                     maxlength="80" oninput="syncCategoryPreviewMeta()" class="admin-input">
+            </div>
+          </div>
+
+          <button type="submit" id="cat-btn-submit"
+                  class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-ice/20 cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span id="cat-btn-submit-text">Tambah Kategori</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- PANEL KANAN: DAFTAR KATEGORI + MINI PREVIEW SKETSA -->
+      <div class="lg:col-span-7 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-frost/10">
+          <h2 class="text-lg font-extrabold text-white">Daftar Kategori Layanan ({{ categories|length }})</h2>
+          <span class="font-hand text-xl text-frost/80">tiap kategori punya coretan unik</span>
+        </div>
+
+        {% if categories %}
+        <div class="space-y-4">
+          {% for cat in categories %}
+          <div class="p-4 rounded-xl bg-abyss/85 border border-frost/15 hover:border-ice/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- Info Kategori -->
+            <div class="flex items-start gap-3.5 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-xl bg-sapphire border border-ice/30 text-ice flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="{{ cat.icon_name or 'layers' }}" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-bold text-white truncate">{{ cat.name }}</h3>
+                  <span class="font-mono text-[9px] px-2 py-0.5 rounded-full {{ 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300' if cat.sketch_svg else 'bg-amber-500/15 border border-amber-400/35 text-amber-300' }}">
+                    {{ 'SKETSA AKTIF' if cat.sketch_svg else 'BELUM ADA SKETSA' }}
+                  </span>
+                </div>
+                <p class="font-mono text-[11px] text-frost/65 truncate">
+                  slug: {{ cat.slug }} &bull; #{{ cat.sort_order }} &bull; {{ cat.portfolios|length }} portofolio &bull; {{ cat.services|length }} layanan
+                </p>
+                {% if cat.sketch_quote %}
+                <p class="font-hand text-base text-frost/80 line-clamp-2">&ldquo;{{ cat.sketch_quote }}&rdquo;</p>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Mini Preview Sketsa + Aksi -->
+            <div class="flex items-center gap-3 shrink-0 justify-between sm:justify-end">
+              <div class="cat-mini-svg w-28 sm:w-32 bg-abyss border border-frost/20 rounded-xl p-2 flex items-center justify-center min-h-[76px]"
+                   data-cat-id="{{ cat.id }}" title="{{ cat.sketch_label or 'SKETCH / BLUEPRINT' }}"></div>
+
+              <div class="flex flex-col gap-2">
+                <button type="button" onclick="editCategory({{ cat.id }})"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cobalt hover:bg-sapphire border border-ice/35 text-ice text-xs font-bold transition cursor-pointer"
+                        title="Edit & Ubah Sketsa">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  <span>Edit</span>
+                </button>
+                <form method="POST" action="{{ url_for('delete_category', cat_id=cat.id) }}"
+                      data-confirm="Hapus kategori '{{ cat.name }}'?"
+                      onsubmit="return confirmDelete(event)">
+                  <button type="submit"
+                          class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 hover:bg-rose-500/25 text-xs font-semibold transition cursor-pointer"
+                          title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-mist/70 py-10 text-center">Belum ada kategori layanan.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ======================================================
+         TAB 8: PERMINTAAN KONSULTASI / LEADS
+    ====================================================== -->
+    <div id="tab-consultation" class="tab-panel {{ '' if current_tab == 'consultation' else 'hidden' }} bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-3 border-b border-frost/10">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Permintaan Konsultasi &amp; Leads ({{ consultations|length }})</h2>
+          <p class="text-xs text-mist/80 mt-0.5">Masuk otomatis dari form modal SweetAlert2 melalui <code class="font-mono text-ice">POST /consultation</code>.</p>
+        </div>
+        <span class="font-mono text-xs px-3 py-1 rounded-full {{ 'bg-ice/20 border border-ice/40 text-ice' if unread_consultations > 0 else 'bg-cobalt border border-frost/20 text-frost/70' }}">
+          {{ unread_consultations }} belum dibaca
+        </span>
+      </div>
+
+      {% if consultations %}
+      <div class="space-y-4">
+        {% for c in consultations %}
+        <div class="p-5 rounded-xl bg-abyss/85 border {{ 'border-ice/50' if not c.is_read else 'border-frost/15' }} transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+              <span class="px-2.5 py-0.5 rounded-full font-bold {{ 'bg-ice text-abyss' if not c.is_read else 'bg-cobalt text-frost/70 border border-frost/20' }}">
+                {{ 'BARU' if not c.is_read else 'DIBACA' }}
+              </span>
+              <span class="px-2.5 py-0.5 rounded bg-sapphire text-frost">{{ c.service }}</span>
+              <span class="text-mist/60">{{ c.created_at.strftime('%d %b %Y %H:%M') if c.created_at else '-' }}</span>
+            </div>
+            <h3 class="font-bold text-white text-base">{{ c.name }}</h3>
+            <p class="font-mono text-xs text-ice break-all">{{ c.contact }}</p>
+            {% if c.notes %}
+            <p class="text-xs text-mist/90 pt-1 leading-relaxed">{{ c.notes }}</p>
+            {% endif %}
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <form method="POST" action="{{ url_for('toggle_consultation_read', req_id=c.id) }}">
+              <button type="submit"
+                      class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cobalt hover:bg-sapphire border border-frost/25 text-xs font-semibold text-frost transition cursor-pointer">
+                <i data-lucide="{{ 'mail' if c.is_read else 'mail-open' }}" class="w-4 h-4 text-ice"></i>
+                <span>{{ 'Tandai Baru' if c.is_read else 'Tandai Dibaca' }}</span>
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('delete_consultation', req_id=c.id) }}"
+                  data-confirm="Hapus pesan konsultasi dari '{{ c.name }}'?"
+                  onsubmit="return confirmDelete(event)">
+              <button type="submit" class="p-2 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 hover:bg-rose-500/25 transition cursor-pointer" title="Hapus">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
         </div>
         {% endfor %}
       </div>
+      {% else %}
+      <div class="py-12 text-center">
+        <i data-lucide="inbox" class="w-10 h-10 text-frost/30 mx-auto mb-3"></i>
+        <p class="text-sm text-mist/80">Belum ada permintaan konsultasi masuk.</p>
+      </div>
+      {% endif %}
     </div>
+
+    <!-- ======================================================
+         TAB 9: LIVE LOGS TERMINAL (JSON LINES -> LOKI)
+    ====================================================== -->
+    <div id="tab-logs" class="tab-panel {{ '' if current_tab == 'logs' else 'hidden' }} bg-midnight/95 border border-frost/20 rounded-2xl overflow-hidden shadow-xl">
+      <div class="p-5 border-b border-frost/15 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-cobalt/50">
+        <div>
+          <p class="font-mono text-[10px] tracking-[0.2em] text-ice uppercase mb-1">// Grafana Alloy &rarr; Loki Structured Stream</p>
+          <h2 class="text-lg font-extrabold text-white">Terminal Log Aplikasi</h2>
+          <p class="font-mono text-[11px] text-frost/65 break-all mt-0.5">{{ log_file_path }}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="log-search" oninput="renderLogs()" placeholder="Filter event / pesan..."
+                 class="px-3 py-1.5 rounded-lg bg-abyss/90 border border-frost/25 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-ice font-mono w-44">
+
+          <select id="log-limit" onchange="fetchLogs()" class="px-2.5 py-1.5 rounded-lg bg-abyss/90 border border-frost/25 text-xs text-frost font-mono focus:outline-none focus:border-ice">
+            <option value="60">60 baris</option>
+            <option value="150">150 baris</option>
+            <option value="300">300 baris</option>
+          </select>
+
+          <button type="button" onclick="toggleAutoRefresh()" id="btn-auto-log"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-abyss/90 border border-frost/25 text-xs font-mono text-frost hover:border-ice transition cursor-pointer">
+            <span id="auto-log-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            Auto 5s
+          </button>
+
+          <button type="button" onclick="fetchLogs()"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ice hover:bg-frost text-abyss text-xs font-bold transition cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Level -->
+      <div class="px-5 py-3 border-b border-frost/10 bg-abyss/60 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-2">
+          {% for lvl in ['ALL', 'INFO', 'WARNING', 'ERROR'] %}
+          <button type="button" onclick="setLogLevel('{{ lvl }}')" id="log-lvl-{{ lvl }}"
+                  class="log-lvl-btn font-mono text-[10px] font-bold px-3 py-1 rounded-full transition cursor-pointer {{ 'bg-ice text-abyss' if lvl == 'ALL' else 'bg-cobalt border border-frost/20 text-frost/80 hover:border-ice' }}">
+            {{ lvl }}
+          </button>
+          {% endfor %}
+        </div>
+        <span id="log-counter" class="font-mono text-[10px] text-frost/60">{{ recent_logs|length }} entri dimuat</span>
+      </div>
+
+      <!-- Container Baris Log -->
+      <div id="log-terminal" class="bg-abyss/95 p-4 font-mono text-xs leading-relaxed max-h-[540px] overflow-y-auto divide-y divide-frost/10"></div>
+    </div>
+
+    <!-- ======================================================
+         TAB 10: AKUN ADMIN & STATUS SISTEM
+    ====================================================== -->
+    <div id="tab-settings" class="tab-panel {{ '' if current_tab == 'settings' else 'hidden' }} grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-6 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b border-frost/10">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="key-round" class="w-5 h-5 text-ice"></i> Ubah Password Admin
+          </h2>
+          <span class="font-mono text-[10px] text-frost/60">@{{ session.get('admin_username', 'admin') }}</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('update_admin_password') }}" class="space-y-4">
+          <div>
+            <label class="admin-label">Password Saat Ini *</label>
+            <input type="password" name="current_password" required placeholder="••••••••" class="admin-input">
+          </div>
+          <div>
+            <label class="admin-label">Password Baru (min. 8 karakter) *</label>
+            <input type="password" name="new_password" required minlength="8" placeholder="Minimal 8 karakter" class="admin-input">
+          </div>
+          <div>
+            <label class="admin-label">Konfirmasi Password Baru *</label>
+            <input type="password" name="confirm_password" required minlength="8" placeholder="Ulangi password baru" class="admin-input">
+          </div>
+          <button type="submit"
+                  class="w-full bg-ice hover:bg-frost text-abyss font-extrabold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-ice/20 cursor-pointer">
+            <i data-lucide="shield-check" class="w-4 h-4"></i> Perbarui Password
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-6 bg-midnight/95 border border-frost/20 rounded-2xl p-6 shadow-xl space-y-4">
+        <h2 class="text-lg font-extrabold text-white pb-3 border-b border-frost/10 flex items-center gap-2">
+          <i data-lucide="activity" class="w-5 h-5 text-ice"></i> Info Sistem &amp; Logging
+        </h2>
+
+        <div class="space-y-3 font-mono text-xs">
+          <div class="p-3.5 rounded-xl bg-abyss/85 border border-frost/15 flex items-center justify-between gap-4">
+            <span class="text-frost/70">Format Log</span>
+            <span class="text-ice font-semibold">JSON Lines (UTC ISO-8601)</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-abyss/85 border border-frost/15">
+            <span class="block text-frost/70 mb-1">Target File Log</span>
+            <span class="text-white break-all">{{ log_file_path }}</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-abyss/85 border border-frost/15 flex items-center justify-between gap-4">
+            <span class="text-frost/70">Auto Secret Masking</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold">AKTIF</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-abyss/85 border border-frost/15 flex items-center justify-between gap-4">
+            <span class="text-frost/70">Session Cookie HttpOnly</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold">AKTIF</span>
+          </div>
+        </div>
+
+        <p class="font-hand text-xl text-frost/80 pt-2">
+          * segera ganti password default &amp; set SECRET_KEY di .env saat rilis produksi
+        </p>
+      </div>
+    </div>
+
   </div>
 </div>
+
+<!-- Data log awal ter-escape aman oleh Jinja tojson -->
+<script id="initial-logs-data" type="application/json">{{ recent_logs|tojson }}</script>
+<!-- Data kategori + SVG ter-escape aman oleh Jinja tojson -->
+<script id="categories-data" type="application/json">[
+  {% for cat in categories %}
+  {
+    "id": {{ cat.id }},
+    "name": {{ cat.name|tojson }},
+    "slug": {{ cat.slug|tojson }},
+    "description": {{ (cat.description or '')|tojson }},
+    "icon_name": {{ (cat.icon_name or 'layers')|tojson }},
+    "sort_order": {{ cat.sort_order or 0 }},
+    "sketch_label": {{ (cat.sketch_label or 'SKETCH / BLUEPRINT')|tojson }},
+    "sketch_badge": {{ (cat.sketch_badge or 'HAND-DRAWN')|tojson }},
+    "sketch_prompt": {{ (cat.sketch_prompt or '')|tojson }},
+    "sketch_svg": {{ (cat.sketch_svg or '')|tojson }},
+    "sketch_quote": {{ (cat.sketch_quote or '')|tojson }},
+    "cta_label": {{ (cat.cta_label or 'Diskusikan Kebutuhan Anda')|tojson }},
+    "update_url": {{ url_for('update_category', cat_id=cat.id)|tojson }}
+  }{% if not loop.last %},{% endif %}
+  {% endfor %}
+]</script>
 {% endblock %}
 
 {% block scripts %}
 <script>
-  function switchTab(name) {
-    document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.classList.remove('bg-navy-900', 'text-skybrand-400');
-      btn.classList.add('bg-slate-200', 'text-slate-700');
-    });
+  const VALID_TABS = ['portfolio', 'article', 'service', 'process', 'testimonial', 'client', 'category', 'consultation', 'logs', 'settings'];
+  let allLogs = [];
+  let activeLogLevel = 'ALL';
+  let autoLogTimer = null;
 
-    document.getElementById('tab-' + name).classList.remove('hidden');
-    const activeBtn = document.getElementById('tab-btn-' + name);
-    activeBtn.classList.remove('bg-slate-200', 'text-slate-700');
-    activeBtn.classList.add('bg-navy-900', 'text-skybrand-400');
-    lucide.createIcons();
+  try {
+    const raw = document.getElementById('initial-logs-data');
+    allLogs = raw ? JSON.parse(raw.textContent) : [];
+  } catch (e) {
+    allLogs = [];
   }
 
-  function confirmDelete(event, text) {
-    event.preventDefault();
-    const form = event.target;
+  function switchTab(name) {
+    const target = VALID_TABS.includes(name) ? name : 'portfolio';
 
-    Swal.fire({
-      title: 'Konfirmasi Hapus',
-      text: text,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#EF4444',
-      cancelButtonColor: '#334155',
-      confirmButtonText: 'Ya, hapus',
-      cancelButtonText: 'Batal',
-      background: '#0B192C',
-      color: '#F8FAFC'
-    }).then((result) => {
-      if (result.isConfirmed) {
-        form.submit();
+    document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+    const activePanel = document.getElementById('tab-' + target);
+    if (activePanel) activePanel.classList.remove('hidden');
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const isMatch = btn.dataset.tabKey === target;
+      btn.classList.toggle('bg-ice', isMatch);
+      btn.classList.toggle('text-abyss', isMatch);
+      btn.classList.toggle('shadow-lg', isMatch);
+      btn.classList.toggle('shadow-ice/20', isMatch);
+
+      btn.classList.toggle('bg-midnight/85', !isMatch);
+      btn.classList.toggle('border', !isMatch);
+      btn.classList.toggle('border-frost/20', !isMatch);
+      btn.classList.toggle('text-mist', !isMatch);
+
+      const badge = btn.querySelector('.tab-badge');
+      if (badge) {
+        badge.classList.toggle('bg-abyss/20', isMatch);
+        badge.classList.toggle('text-abyss', isMatch);
+        badge.classList.toggle('bg-cobalt', !isMatch && !(btn.dataset.tabKey === 'consultation' && Number(badge.textContent.trim()) > 0));
+        badge.classList.toggle('text-frost', !isMatch && !(btn.dataset.tabKey === 'consultation' && Number(badge.textContent.trim()) > 0));
       }
     });
 
+    // Simpan tab aktif di query URL agar tetap sama saat refresh
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', target);
+    window.history.replaceState({}, '', url);
+
+    if (target === 'logs') renderLogs();
+    lucide.createIcons();
+  }
+
+  function confirmDelete(event) {
+    event.preventDefault();
+    const form = event.target;
+    const message = form.dataset.confirm || 'Yakin ingin menghapus item ini?';
+
+    Swal.fire({
+      title: 'Konfirmasi Hapus',
+      text: message,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#F43F5E',
+      cancelButtonColor: '#132B4C',
+      confirmButtonText: 'Ya, hapus',
+      cancelButtonText: 'Batal',
+      background: '#050B18',
+      color: '#F8FAFC'
+    }).then((result) => {
+      if (result.isConfirmed) form.submit();
+    });
     return false;
   }
+
+  // ---- Log Viewer Helpers (aman dari XSS via textContent) ----
+  function setLogLevel(level) {
+    activeLogLevel = level;
+    document.querySelectorAll('.log-lvl-btn').forEach(btn => {
+      const match = btn.id === 'log-lvl-' + level;
+      btn.className = 'log-lvl-btn font-mono text-[10px] font-bold px-3 py-1 rounded-full transition cursor-pointer ' +
+        (match ? 'bg-ice text-abyss' : 'bg-cobalt border border-frost/20 text-frost/80 hover:border-ice');
+    });
+    renderLogs();
+  }
+
+  function renderLogs() {
+    const container = document.getElementById('log-terminal');
+    const counter = document.getElementById('log-counter');
+    if (!container) return;
+
+    const keyword = (document.getElementById('log-search')?.value || '').trim().toLowerCase();
+    const filtered = allLogs.filter(item => {
+      const lvl = (item.level || 'INFO').toUpperCase();
+      if (activeLogLevel !== 'ALL' && lvl !== activeLogLevel) return false;
+      if (!keyword) return true;
+      return JSON.stringify(item).toLowerCase().includes(keyword);
+    });
+
+    if (counter) counter.textContent = filtered.length + ' entri ditampilkan (dari ' + allLogs.length + ')';
+    container.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'text-center text-mist/60 py-10';
+      empty.textContent = 'Tidak ada baris log yang cocok dengan filter.';
+      container.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(entry => {
+      const lvl = (entry.level || 'INFO').toUpperCase();
+      const row = document.createElement('div');
+      row.className = 'py-2.5 flex flex-col sm:flex-row sm:items-start gap-2 hover:bg-cobalt/35 px-2 rounded transition';
+
+      const ts = document.createElement('span');
+      ts.className = 'text-frost/50 shrink-0 text-[11px] w-44 truncate';
+      ts.textContent = (entry.timestamp || '').replace('T', ' ').slice(0, 19);
+
+      const badge = document.createElement('span');
+      const badgeColor =
+        lvl === 'ERROR' ? 'bg-rose-500/20 text-rose-300 border-rose-400/35' :
+        lvl === 'WARNING' ? 'bg-amber-500/20 text-amber-300 border-amber-400/35' :
+        'bg-ice/15 text-ice border-ice/35';
+      badge.className = 'px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 w-fit ' + badgeColor;
+      badge.textContent = lvl;
+
+      const body = document.createElement('div');
+      body.className = 'min-w-0 flex-1 space-y-0.5';
+
+      const line = document.createElement('div');
+      line.className = 'flex flex-wrap items-baseline gap-2';
+
+      const ev = document.createElement('span');
+      ev.className = 'text-frost font-semibold';
+      ev.textContent = '[' + (entry.event || 'event') + ']';
+
+      const msg = document.createElement('span');
+      msg.className = 'text-slate-100 break-words';
+      msg.textContent = entry.message || '';
+
+      line.appendChild(ev);
+      line.appendChild(msg);
+      body.appendChild(line);
+
+      const metaParts = [];
+      if (entry.log_id) metaParts.push('id=' + entry.log_id);
+      if (entry.admin_user) metaParts.push('user=' + entry.admin_user);
+      if (entry.status_code !== undefined) metaParts.push('status=' + entry.status_code);
+      if (entry.duration_ms !== undefined && entry.duration_ms !== null) metaParts.push(entry.duration_ms + 'ms');
+      if (entry.remote_addr) metaParts.push('ip=' + entry.remote_addr);
+
+      if (metaParts.length > 0) {
+        const metaLine = document.createElement('div');
+        metaLine.className = 'text-[10px] text-slate-400';
+        metaLine.textContent = metaParts.join('  •  ');
+        body.appendChild(metaLine);
+      }
+
+      row.appendChild(ts);
+      row.appendChild(badge);
+      row.appendChild(body);
+      container.appendChild(row);
+    });
+  }
+
+  async function fetchLogs() {
+    const limit = document.getElementById('log-limit')?.value || '60';
+    try {
+      const res = await fetch("{{ url_for('admin_logs_json') }}?limit=" + encodeURIComponent(limit));
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.logs)) {
+        allLogs = data.logs;
+        renderLogs();
+      }
+    } catch (err) {
+      // Abaikan gangguan jaringan sementara
+    }
+  }
+
+  function toggleAutoRefresh() {
+    const dot = document.getElementById('auto-log-dot');
+    const btn = document.getElementById('btn-auto-log');
+    if (autoLogTimer) {
+      clearInterval(autoLogTimer);
+      autoLogTimer = null;
+      dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+      btn.classList.remove('border-ice', 'text-ice');
+    } else {
+      fetchLogs();
+      autoLogTimer = setInterval(() => {
+        if (!document.getElementById('tab-logs').classList.contains('hidden')) {
+          fetchLogs();
+        }
+      }, 5000);
+      dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      btn.classList.add('border-ice', 'text-ice');
+    }
+  }
+
+  // Render log saat halaman awal langsung dibuka di tab logs
+  renderLogs();
+
+  // ---- Kategori & Generator Sketsa Gemini (Backend) ----
+  const CATEGORY_ADD_URL = {{ url_for('add_category')|tojson }};
+  const CATEGORY_GENERATE_URL = {{ url_for('generate_category_sketch')|tojson }};
+  let CATEGORIES_DATA = [];
+
+  try {
+    const rawCats = document.getElementById('categories-data');
+    CATEGORIES_DATA = rawCats ? JSON.parse(rawCats.textContent) : [];
+  } catch (e) {
+    CATEGORIES_DATA = [];
+  }
+
+  function renderSafeSvgPreview(container, rawSvg, isMini = false) {
+    if (!container) return;
+    container.innerHTML = '';
+
+    const trimmed = (rawSvg || '').trim();
+    if (!trimmed) {
+      const empty = document.createElement('div');
+      empty.className = isMini
+        ? 'text-center px-1'
+        : 'w-full py-10 px-4 text-center border border-dashed border-frost/20 rounded-xl';
+      const title = document.createElement('p');
+      title.className = isMini
+        ? 'font-mono text-[8px] uppercase text-frost/45'
+        : 'font-mono text-[10px] uppercase tracking-widest text-frost/50';
+      title.textContent = isMini ? 'No Sketch' : 'Belum ada sketsa';
+      empty.appendChild(title);
+      if (!isMini) {
+        const sub = document.createElement('p');
+        sub.className = 'font-hand text-lg text-mist/70 mt-1';
+        sub.textContent = 'Tulis prompt & klik Generate Sketsa';
+        empty.appendChild(sub);
+      }
+      container.appendChild(empty);
+      return;
+    }
+
+    // Ubah entitas HTML (seperti &rarr; di seed lama) menjadi Unicode agar valid di parser XML SVG
+    const htmlEntities = {
+      '&rarr;': '→', '&larr;': '←', '&uarr;': '↑', '&darr;': '↓',
+      '&bull;': '•', '&mdash;': '—', '&ndash;': '–', '&nbsp;': ' '
+    };
+    const withUnicode = trimmed.replace(
+      /&(rarr|larr|uarr|darr|bull|mdash|ndash|nbsp);/g,
+      (m) => htmlEntities[m] || m
+    );
+
+    // Pastikan namespace SVG ada agar DOMParser merender elemen di namespace SVG yang benar
+    const normalized = /\bxmlns\s*=/.test(withUnicode)
+      ? withUnicode
+      : withUnicode.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(normalized, 'image/svg+xml');
+    const svgEl = doc.documentElement;
+
+    if (doc.querySelector('parsererror') || !svgEl || svgEl.localName.toLowerCase() !== 'svg') {
+      const err = document.createElement('p');
+      err.className = 'font-mono text-[10px] text-rose-300 text-center';
+      err.textContent = 'SVG tidak valid';
+      container.appendChild(err);
+      return;
+    }
+
+    // Defense-in-depth tambahan di sisi browser (selain sanitizer XML di app.py)
+    const blockedTags = new Set(['script', 'foreignobject', 'iframe', 'object', 'embed', 'style', 'image', 'a']);
+    const sanitizeNode = (node) => {
+      Array.from(node.children || []).forEach(child => {
+        if (blockedTags.has(child.localName.toLowerCase())) {
+          child.remove();
+          return;
+        }
+        Array.from(child.attributes || []).forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const val = (attr.value || '').trim().toLowerCase();
+          if (
+            name.startsWith('on') ||
+            val.includes('javascript:') ||
+            val.includes('vbscript:') ||
+            val.includes('data:')
+          ) {
+            child.removeAttribute(attr.name);
+          }
+          if ((name === 'href' || name.endsWith(':href')) && !val.startsWith('#')) {
+            child.removeAttribute(attr.name);
+          }
+        });
+        sanitizeNode(child);
+      });
+    };
+    sanitizeNode(svgEl);
+
+    svgEl.setAttribute('class', 'w-full h-auto');
+    container.appendChild(document.importNode(svgEl, true));
+  }
+
+  function showSketchStatus(message, variant = 'info') {
+    const box = document.getElementById('cat-sketch-status');
+    if (!box) return;
+    if (!message) {
+      box.className = 'hidden';
+      box.textContent = '';
+      return;
+    }
+    const styles = {
+      success: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200',
+      warning: 'bg-amber-500/15 border-amber-400/40 text-amber-200',
+      error: 'bg-rose-500/15 border-rose-400/35 text-rose-200',
+      info: 'bg-ice/15 border-ice/35 text-frost',
+    };
+    box.className = 'rounded-xl px-3.5 py-2.5 text-xs border leading-relaxed ' + (styles[variant] || styles.info);
+    box.textContent = message;
+  }
+
+  function syncCategoryPreviewMeta() {
+    const label = (document.getElementById('cat-sketch-label')?.value || '').trim() || 'SKETCH / BLUEPRINT';
+    const badge = (document.getElementById('cat-sketch-badge')?.value || '').trim() || 'HAND-DRAWN';
+    const quote = (document.getElementById('cat-sketch-quote')?.value || '').trim();
+    const cta = (document.getElementById('cat-cta-label')?.value || '').trim() || 'Diskusikan Kebutuhan Anda';
+
+    const labelEl = document.getElementById('cat-preview-label');
+    const badgeEl = document.getElementById('cat-preview-badge');
+    const quoteEl = document.getElementById('cat-preview-quote');
+    const ctaEl = document.getElementById('cat-preview-cta');
+
+    if (labelEl) labelEl.textContent = label.toUpperCase();
+    if (badgeEl) badgeEl.textContent = badge.toUpperCase();
+    if (quoteEl) quoteEl.textContent = quote ? `\u201C${quote}\u201D` : '\u201CKutipan coretan kategori akan tampil di sini.\u201D';
+    if (ctaEl) ctaEl.textContent = cta;
+  }
+
+  function clearCategorySketch() {
+    const hidden = document.getElementById('cat-sketch-svg');
+    if (hidden) hidden.value = '';
+    renderSafeSvgPreview(document.getElementById('cat-preview-svg'), '');
+    showSketchStatus('Sketsa dikosongkan. Klik simpan jika ingin menerapkan perubahan.', 'info');
+  }
+
+  function editCategory(catId) {
+    const cat = CATEGORIES_DATA.find(item => Number(item.id) === Number(catId));
+    if (!cat) return;
+
+    const form = document.getElementById('category-form');
+    if (form) form.action = cat.update_url;
+
+    document.getElementById('cat-form-title').textContent = 'Edit Kategori: ' + cat.name;
+    document.getElementById('cat-btn-submit-text').textContent = 'Simpan Perubahan';
+    document.getElementById('cat-btn-cancel-edit').classList.remove('hidden');
+
+    document.getElementById('cat-name').value = cat.name || '';
+    document.getElementById('cat-description').value = cat.description || '';
+    document.getElementById('cat-icon').value = cat.icon_name || 'layers';
+    document.getElementById('cat-sort-order').value = cat.sort_order ?? 0;
+
+    document.getElementById('cat-sketch-prompt').value = cat.sketch_prompt || '';
+    document.getElementById('cat-sketch-svg').value = cat.sketch_svg || '';
+    document.getElementById('cat-sketch-label').value = cat.sketch_label || 'SKETCH / BLUEPRINT';
+    document.getElementById('cat-sketch-badge').value = cat.sketch_badge || 'HAND-DRAWN';
+    document.getElementById('cat-sketch-quote').value = cat.sketch_quote || '';
+    document.getElementById('cat-cta-label').value = cat.cta_label || 'Diskusikan Kebutuhan Anda';
+
+    renderSafeSvgPreview(document.getElementById('cat-preview-svg'), cat.sketch_svg || '');
+    syncCategoryPreviewMeta();
+    showSketchStatus('Mode edit aktif. Ubah prompt & generate ulang bila ingin mengganti sketsa.', 'info');
+
+    document.getElementById('tab-category')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+  }
+
+  function resetCategoryForm() {
+    const form = document.getElementById('category-form');
+    if (form) {
+      form.action = CATEGORY_ADD_URL;
+      form.reset();
+    }
+
+    document.getElementById('cat-form-title').textContent = 'Tambah Kategori Utama';
+    document.getElementById('cat-btn-submit-text').textContent = 'Tambah Kategori';
+    document.getElementById('cat-btn-cancel-edit').classList.add('hidden');
+
+    document.getElementById('cat-icon').value = 'layers';
+    document.getElementById('cat-sort-order').value = 0;
+    document.getElementById('cat-sketch-svg').value = '';
+    document.getElementById('cat-sketch-label').value = 'SKETCH / BLUEPRINT';
+    document.getElementById('cat-sketch-badge').value = 'HAND-DRAWN';
+    document.getElementById('cat-sketch-quote').value = '';
+    document.getElementById('cat-cta-label').value = 'Diskusikan Kebutuhan Anda';
+
+    renderSafeSvgPreview(document.getElementById('cat-preview-svg'), '');
+    syncCategoryPreviewMeta();
+    showSketchStatus('');
+    lucide.createIcons();
+  }
+
+  async function generateCategorySketch() {
+    const promptInput = document.getElementById('cat-sketch-prompt');
+    const prompt = (promptInput?.value || '').trim();
+    const categoryName = (document.getElementById('cat-name')?.value || '').trim();
+    const categoryDescription = (document.getElementById('cat-description')?.value || '').trim();
+
+    if (prompt.length < 5) {
+      showSketchStatus('Tulis deskripsi sketsa minimal 5 karakter sebelum generate.', 'warning');
+      promptInput?.focus();
+      return;
+    }
+
+    const btn = document.getElementById('cat-btn-generate');
+    const btnText = document.getElementById('cat-btn-generate-text');
+    btn.disabled = true;
+    btnText.textContent = 'Membuat sketsa...';
+    showSketchStatus('Mengirim prompt ke backend Gemini & memvalidasi SVG...', 'info');
+
+    try {
+      const res = await fetch(CATEGORY_GENERATE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          category_name: categoryName,
+          category_description: categoryDescription,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data.ok) {
+        const variant = data.rejected ? 'warning' : 'error';
+        showSketchStatus(data.message || 'Gagal membuat sketsa. Coba ulangi beberapa saat lagi.', variant);
+        return;
+      }
+
+      document.getElementById('cat-sketch-svg').value = data.sketch_svg || '';
+      if (data.sketch_label) document.getElementById('cat-sketch-label').value = data.sketch_label;
+      if (data.sketch_badge) document.getElementById('cat-sketch-badge').value = data.sketch_badge;
+      if (data.sketch_quote) document.getElementById('cat-sketch-quote').value = data.sketch_quote;
+      if (data.cta_label) document.getElementById('cat-cta-label').value = data.cta_label;
+
+      renderSafeSvgPreview(document.getElementById('cat-preview-svg'), data.sketch_svg || '');
+      syncCategoryPreviewMeta();
+      showSketchStatus('Sketsa berhasil dibuat! Periksa preview lalu klik Simpan untuk menerapkan ke database.', 'success');
+    } catch (err) {
+      showSketchStatus('Tidak dapat terhubung ke endpoint server. Pastikan aplikasi Flask berjalan.', 'error');
+    } finally {
+      btn.disabled = false;
+      btnText.textContent = 'Generate Sketsa (Gemini)';
+      lucide.createIcons();
+    }
+  }
+
+  function hydrateCategoryMiniPreviews() {
+    document.querySelectorAll('.cat-mini-svg').forEach(box => {
+      const id = Number(box.dataset.catId);
+      const cat = CATEGORIES_DATA.find(item => Number(item.id) === id);
+      renderSafeSvgPreview(box, cat ? cat.sketch_svg : '', true);
+    });
+  }
+
+  // Inisialisasi preview kosong & mini thumbnail daftar kategori
+  renderSafeSvgPreview(document.getElementById('cat-preview-svg'), '');
+  syncCategoryPreviewMeta();
+  hydrateCategoryMiniPreviews();
 </script>
 {% endblock %}
