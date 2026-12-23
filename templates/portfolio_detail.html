@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ portfolio.title }} — Studi Kasus | NusaByte{% endblock %}
+{% block meta_description %}{{ portfolio.summary }}{% endblock %}
+
+{% block content %}
+<section class="bg-navy-900 text-white py-16">
+  <div class="max-w-5xl mx-auto px-6">
+    <a href="{{ url_for('index') }}#portofolio" class="inline-flex items-center gap-2 text-sm text-skybrand-400 hover:text-white mb-6 transition">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Portofolio
+    </a>
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <span class="bg-skybrand-500/20 border border-skybrand-400/40 text-skybrand-300 text-xs font-bold px-3 py-1 rounded-full">
+        {{ portfolio.category.name }}
+      </span>
+      <span class="text-xs text-slate-400">Klien: {{ portfolio.client_name }}</span>
+    </div>
+    <h1 class="text-3xl md:text-5xl font-extrabold leading-tight mb-4">{{ portfolio.title }}</h1>
+    <p class="text-lg text-slate-300 max-w-3xl leading-relaxed">{{ portfolio.summary }}</p>
+  </div>
+</section>
+
+<section class="max-w-5xl mx-auto px-6 py-12">
+  {% if portfolio.image_url %}
+  <div class="rounded-2xl overflow-hidden border border-slate-200 shadow-md mb-10 bg-navy-900">
+    <img src="{{ portfolio.image_url }}" alt="{{ portfolio.title }}" class="w-full max-h-[460px] object-cover">
+  </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div class="md:col-span-2 space-y-8">
+      {% if portfolio.problem %}
+      <div class="bg-white p-8 rounded-2xl border border-slate-200">
+        <h2 class="text-xl font-bold text-navy-900 mb-3 flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-5 h-5 text-skybrand-600"></i> Tantangan / Masalah
+        </h2>
+        <p class="text-slate-600 leading-relaxed whitespace-pre-line">{{ portfolio.problem }}</p>
+      </div>
+      {% endif %}
+
+      {% if portfolio.solution %}
+      <div class="bg-white p-8 rounded-2xl border border-slate-200">
+        <h2 class="text-xl font-bold text-navy-900 mb-3 flex items-center gap-2">
+          <i data-lucide="wrench" class="w-5 h-5 text-skybrand-600"></i> Solusi Teknis
+        </h2>
+        <p class="text-slate-600 leading-relaxed whitespace-pre-line">{{ portfolio.solution }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <aside class="space-y-6">
+      {% if portfolio.result_impact %}
+      <div class="bg-navy-900 text-white p-6 rounded-2xl">
+        <p class="text-xs font-bold text-skybrand-400 uppercase tracking-wider mb-2">Dampak Utama</p>
+        <p class="text-base font-semibold leading-relaxed">{{ portfolio.result_impact }}</p>
+      </div>
+      {% endif %}
+
+      {% if tech_list %}
+      <div class="bg-white p-6 rounded-2xl border border-slate-200">
+        <h3 class="text-sm font-bold text-navy-900 mb-3">Tech Stack</h3>
+        <div class="flex flex-wrap gap-2">
+          {% for tech in tech_list %}
+          <span class="bg-slate-100 text-navy-900 text-xs font-semibold px-3 py-1.5 rounded-lg">
+            {{ tech }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if portfolio.demo_url and portfolio.demo_url != '#' %}
+      <a href="{{ portfolio.demo_url }}" target="_blank" rel="noopener"
+         class="w-full inline-flex items-center justify-center gap-2 bg-skybrand-500 hover:bg-skybrand-400 text-navy-950 font-bold py-3 rounded-xl transition">
+        Buka Live Demo <i data-lucide="external-link" class="w-4 h-4"></i>
+      </a>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} | NusaByte Engineering{% endblock %}
+{% block meta_description %}{{ article.meta_description }}{% endblock %}
+
+{% block content %}
+<article class="max-w-4xl mx-auto px-6 py-14">
+  <a href="{{ url_for('articles') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-skybrand-600 hover:text-navy-900 mb-6 transition">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Semua Artikel
+  </a>
+
+  <span class="inline-block bg-navy-900 text-skybrand-400 text-xs font-bold px-3 py-1 rounded-full mb-4">
+    {{ article.topic }}
+  </span>
+
+  <h1 class="text-3xl md:text-5xl font-extrabold text-navy-900 leading-tight mb-4">
+    {{ article.title }}
+  </h1>
+
+  <div class="flex flex-wrap items-center gap-4 text-sm text-slate-500 mb-8 pb-6 border-b border-slate-200">
+    <span class="inline-flex items-center gap-1.5"><i data-lucide="user" class="w-4 h-4"></i> {{ article.author }}</span>
+    <span class="inline-flex items-center gap-1.5"><i data-lucide="calendar" class="w-4 h-4"></i> {{ article.created_at.strftime('%d %B %Y') }}</span>
+  </div>
+
+  {% if article.cover_url %}
+  <img src="{{ article.cover_url }}" alt="{{ article.title }}" class="w-full max-h-[420px] object-cover rounded-2xl mb-10 border border-slate-200">
+  {% endif %}
+
+  <div class="bg-white p-8 md:p-10 rounded-2xl border border-slate-200 text-slate-700 text-base md:text-lg leading-relaxed whitespace-pre-line">
+    {{ article.content }}
+  </div>
+
+  {% if recent_articles %}
+  <div class="mt-14 pt-10 border-t border-slate-200">
+    <h3 class="text-xl font-extrabold text-navy-900 mb-6">Artikel Lainnya</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% for rel in recent_articles %}
+      <a href="{{ url_for('article_detail', slug=rel.slug) }}" class="p-4 bg-white rounded-xl border border-slate-200 hover:border-skybrand-400 transition">
+        <span class="text-xs font-bold text-skybrand-600">{{ rel.topic }}</span>
+        <div class="font-bold text-navy-900 mt-1">{{ rel.title }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</article>
+{% endblock %}

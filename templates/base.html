@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}NusaByte Engineering — Software House & AI Automation{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Mitra rekayasa perangkat lunak untuk Web App, Android, Desktop, dan AI Automation yang aman dan skalabel.{% endblock %}">
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            navy: {
+              950: '#07111F',
+              900: '#0B192C',
+              800: '#112240',
+              700: '#1D3557',
+            },
+            skybrand: {
+              300: '#7DD3FC',
+              400: '#38BDF8',
+              500: '#0EA5E9',
+              600: '#0284C7',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons & SweetAlert2 -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased flex flex-col min-h-screen">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 bg-navy-900/95 backdrop-blur border-b border-navy-800">
+    <div class="max-w-7xl mx-auto px-6 h-18 py-4 flex items-center justify-between">
+      <a href="{{ url_for('index') }}" class="flex items-center gap-2.5 text-white font-extrabold text-xl tracking-tight">
+        <span class="w-9 h-9 rounded-lg bg-skybrand-500/15 border border-skybrand-400/40 flex items-center justify-center text-skybrand-400">
+          <i data-lucide="terminal" class="w-5 h-5"></i>
+        </span>
+        <span>Nusa<span class="text-skybrand-400">Byte</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+        <a href="{{ url_for('index') }}#layanan" class="hover:text-skybrand-400 transition">Layanan</a>
+        <a href="{{ url_for('index') }}#portofolio" class="hover:text-skybrand-400 transition">Portofolio</a>
+        <a href="{{ url_for('articles') }}" class="hover:text-skybrand-400 transition">Artikel</a>
+        <a href="{{ url_for('index') }}#proses" class="hover:text-skybrand-400 transition">Proses</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('admin_dashboard') }}" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white border border-navy-700 px-3 py-2 rounded-lg transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Admin
+        </a>
+        <a href="#kontak" class="inline-flex items-center gap-2 bg-skybrand-500 hover:bg-skybrand-400 text-navy-950 font-bold text-sm px-4 py-2 rounded-lg transition">
+          Konsultasi <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer id="kontak" class="bg-navy-950 text-slate-300 border-t border-navy-800 mt-20">
+    <div class="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-4 gap-10">
+      <div class="md:col-span-2">
+        <div class="flex items-center gap-2.5 text-white font-extrabold text-xl mb-4">
+          <i data-lucide="terminal" class="w-5 h-5 text-skybrand-400"></i>
+          <span>Nusa<span class="text-skybrand-400">Byte</span> Engineering</span>
+        </div>
+        <p class="text-sm text-slate-400 max-w-md leading-relaxed">
+          Software house yang fokus pada arsitektur bersih, deployment otomatis, dan solusi digital terukur—mulai dari aplikasi Web, Android, Desktop, hingga AI Automation.
+        </p>
+      </div>
+
+      <div>
+        <h4 class="text-white font-semibold text-sm mb-4">Layanan</h4>
+        <ul class="space-y-2.5 text-sm text-slate-400">
+          {% for cat in nav_categories %}
+          <li>
+            <a href="{{ url_for('index', category=cat.slug) }}#portofolio" class="hover:text-skybrand-400 transition">
+              {{ cat.name }}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="text-white font-semibold text-sm mb-4">Navigasi</h4>
+        <ul class="space-y-2.5 text-sm text-slate-400">
+          <li><a href="{{ url_for('articles') }}" class="hover:text-skybrand-400 transition">Artikel Teknis</a></li>
+          <li><a href="{{ url_for('sitemap') }}" class="hover:text-skybrand-400 transition">Sitemap XML</a></li>
+          <li><a href="{{ url_for('admin_login') }}" class="hover:text-skybrand-400 transition">Panel Admin</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="border-t border-navy-800/80 py-5 px-6 text-center text-xs text-slate-500">
+      &copy; {{ current_year }} NusaByte Engineering. Dibangun dengan Flask, SQLAlchemy &amp; Tailwind CSS.
+    </div>
+  </footer>
+
+  <!-- Inisialisasi Lucide Icons & SweetAlert2 untuk Flask Flash Messages -->
+  <script>
+    lucide.createIcons();
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          Swal.fire({
+            icon: '{{ "success" if category == "success" else ("warning" if category == "warning" else "error") }}',
+            title: '{{ "Berhasil" if category == "success" else ("Perhatian" if category == "warning" else "Terjadi Kesalahan") }}',
+            text: {{ message|tojson }},
+            confirmButtonColor: '#0EA5E9',
+            background: '#0B192C',
+            color: '#F8FAFC'
+          });
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
